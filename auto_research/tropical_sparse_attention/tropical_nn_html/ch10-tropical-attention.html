@@ -1,0 +1,1285 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 10 · Tropical Attention — Tropical NN</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html" class="active"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章</div>
+        <ul class="toc-list local">
+          <li><a href="#std">10.1 标准注意力回顾</a></li>
+          <li><a href="#trop-score">10.2 Tropical 分数</a></li>
+          <li><a href="#hard">10.3 Hard Tropical Attention</a></li>
+          <li><a href="#bsm-attn">10.4 BSM Tropical Attention</a></li>
+          <li><a href="#multi-head">10.5 Tropical Multi-Head</a></li>
+          <li><a href="#complexity">10.6 复杂度对比</a></li>
+          <li><a href="#flash">10.7 与 Flash Attention</a></li>
+          <li><a href="#anneal">10.8 Tempered 退火</a></li>
+          <li><a href="#numeric">10.9 数值示例</a></li>
+          <li><a href="#impl">10.10 PyTorch 实现</a></li>
+          <li><a href="#tradeoff">10.11 优劣分析</a></li>
+        </ul>
+      </aside>
+      <main class="content">
+        <div class="content-inner">
+          <div class="chapter-head">
+            <div class="chapter-eyebrow">Part 10</div>
+            <h1 class="chapter-title">
+              Tropical Attention — 用 TNN 替代 Softmax Attention
+            </h1>
+            <p class="chapter-lead">
+              将注意力中的<strong>乘-累加</strong>$\sum_k q_k\cdot k_k$
+              替换为<strong>加-取大</strong>$\max_k(q_k+k_k)$， score 阶段实现
+              <strong>零 MUL</strong>；Hard 模式下 value 聚合从 $O(L^2 d_v)$
+              降至 <strong>$O(Ld_v)$</strong>，并提供完整可解释性。
+            </p>
+            <div class="metric-grid">
+              <div class="metric-card violet">
+                <div class="metric-num">0</div>
+                <div class="metric-label">Score 阶段 MUL</div>
+                <div class="metric-sub">仅 ADD + CMP</div>
+              </div>
+              <div class="metric-card amber">
+                <div class="metric-num">$O(Ld_v)$</div>
+                <div class="metric-label">Hard Value 聚合</div>
+                <div class="metric-sub">vs $O(L^2 d_v)$</div>
+              </div>
+              <div class="metric-card emerald">
+                <div class="metric-num">2048×</div>
+                <div class="metric-label">Memory 减少</div>
+                <div class="metric-sub">$L=2048$</div>
+              </div>
+              <div class="metric-card rose">
+                <div class="metric-num">2.3×</div>
+                <div class="metric-label">总 FLOPs 节省</div>
+                <div class="metric-sub">$L=2048,d=128$</div>
+              </div>
+              <div class="metric-card indigo">
+                <div class="metric-num">INT8</div>
+                <div class="metric-label">无损量化</div>
+                <div class="metric-sub">ADD/CMP 不溢出</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 10.1 -->
+          <section id="std" class="section">
+            <h2 class="section-title">10.1 标准注意力机制回顾</h2>
+            <p>
+              给定 $Q,K \in \mathbb{R}^{L\times d}$，$V \in \mathbb{R}^{L\times
+              d_v}$：
+            </p>
+            <div class="math-block">
+              $$\text{Attention}(Q,K,V) =
+              \text{softmax}\!\left(\frac{QK^T}{\sqrt{d}}\right)V$$
+            </div>
+            <p>三阶段计算量分析：</p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>阶段</th>
+                  <th>运算</th>
+                  <th>FLOPs</th>
+                  <th>含 MUL?</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Score</td>
+                  <td>$s_{ij}=\sum_k Q_{ik}K_{jk}$（$L^2$ 对）</td>
+                  <td>$L^2(2d-1)\approx 2L^2d$</td>
+                  <td>✓ $L^2d$ 次</td>
+                </tr>
+                <tr>
+                  <td>Softmax</td>
+                  <td>每行 max/sub/exp/sum/div</td>
+                  <td>$\sim 5L^2H$</td>
+                  <td>✓（exp/div）</td>
+                </tr>
+                <tr>
+                  <td>Value</td>
+                  <td>$o_i=\sum_j\alpha_{ij}v_j$</td>
+                  <td>$2L^2d_v$</td>
+                  <td>✓ $L^2d_v$ 次</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="callout">
+              <div class="callout-title">三大瓶颈</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>计算量</strong>：Score+Value 各含 $L^2d$ 次 MUL。
+                </li>
+                <li>
+                  <strong>Memory</strong>：$H$ 个 $L\times L$
+                  注意力矩阵，$O(HL^2)$。
+                </li>
+                <li><strong>乘法密集</strong>：能耗与硅面积主要来源。</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- 10.2 -->
+          <section id="trop-score" class="section">
+            <h2 class="section-title">10.2 Tropical 注意力分数</h2>
+            <div class="theorem">
+              <div class="theorem-title">定义 10.1（Tropical 注意力分数）</div>
+              <div class="math-block">
+                $$s_{ij}^{\text{trop}} = \bigoplus_{k=1}^{d}(Q_{ik}\odot K_{jk})
+                = \max_k(Q_{ik}+K_{jk})$$
+              </div>
+            </div>
+
+            <h3 class="sub-title">关键性质</h3>
+            <p>
+              <strong>1. 无乘法。</strong>每个 score 仅需 $d$ 次 ADD + $(d-1)$
+              次 CMP：
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>方法</th>
+                  <th>MUL</th>
+                  <th>ADD</th>
+                  <th>CMP</th>
+                  <th>总计</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>标准点积</td>
+                  <td>$d$</td>
+                  <td>$d-1$</td>
+                  <td>0</td>
+                  <td>$2d-1$</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Tropical 内积</strong></td>
+                  <td><strong>0</strong></td>
+                  <td>$d$</td>
+                  <td>$d-1$</td>
+                  <td>$2d-1$</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 760 240"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="点积 vs 热带内积"
+              >
+                <rect width="760" height="240" fill="#ffffff" />
+                <text
+                  x="380"
+                  y="24"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="14"
+                  font-weight="700"
+                  fill="#0f172a"
+                >
+                  标准点积（$\ell_2$）vs Tropical 内积（$\ell_\infty$）
+                </text>
+
+                <!-- left -->
+                <g transform="translate(40,50)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="320"
+                    height="170"
+                    rx="10"
+                    fill="#fef3c7"
+                    stroke="#f59e0b"
+                    stroke-width="1.5"
+                  />
+                  <text
+                    x="160"
+                    y="24"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#78350f"
+                  >
+                    Standard Dot-Product
+                  </text>
+                  <foreignObject x="20" y="40" width="280" height="40">
+                    <div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        font-size: 14px;
+                        font-family: &quot;JetBrains Mono&quot;;
+                        color: #78350f;
+                        text-align: center;
+                      "
+                    >
+                      $s_{ij}=\sum_k q_k\cdot k_k$
+                    </div>
+                  </foreignObject>
+                  <text
+                    x="160"
+                    y="100"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#78350f"
+                  >
+                    $\ell_2$ 几何 · 方向对齐
+                  </text>
+                  <text
+                    x="160"
+                    y="124"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#78350f"
+                  >
+                    $d$ 次 MUL + $(d-1)$ ADD
+                  </text>
+                  <text
+                    x="160"
+                    y="148"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#dc2626"
+                    font-weight="700"
+                  >
+                    含乘法器（INT8 溢出）
+                  </text>
+                </g>
+
+                <!-- right -->
+                <g transform="translate(400,50)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="320"
+                    height="170"
+                    rx="10"
+                    fill="#dcfce7"
+                    stroke="#10b981"
+                    stroke-width="1.5"
+                  />
+                  <text
+                    x="160"
+                    y="24"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#064e3b"
+                  >
+                    Tropical Inner Product
+                  </text>
+                  <foreignObject x="20" y="40" width="280" height="40">
+                    <div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        font-size: 14px;
+                        font-family: &quot;JetBrains Mono&quot;;
+                        color: #064e3b;
+                        text-align: center;
+                      "
+                    >
+                      $s_{ij}=\max_k(q_k+k_k)$
+                    </div>
+                  </foreignObject>
+                  <text
+                    x="160"
+                    y="100"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#064e3b"
+                  >
+                    $\ell_\infty$ 几何 · 最优坐标对齐
+                  </text>
+                  <text
+                    x="160"
+                    y="124"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#064e3b"
+                  >
+                    $d$ 次 ADD + $(d-1)$ CMP
+                  </text>
+                  <text
+                    x="160"
+                    y="148"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#0d9488"
+                    font-weight="700"
+                  >
+                    无乘法器（INT8 安全）
+                  </text>
+                </g>
+              </svg>
+              <figcaption>
+                两类内积的几何对偶：$\ell_2$ 方向对齐 ↔ $\ell_\infty$
+                坐标对齐；运算总量相同，类型不同。
+              </figcaption>
+            </figure>
+
+            <p>
+              <strong>2. 几何含义。</strong>点积衡量 $\ell_2$ 方向；tropical
+              衡量 $\ell_\infty$ 最优坐标对齐。
+              <strong>3. 可解释性。</strong>获胜维度
+              $k^*=\arg\max_k(Q_{ik}+K_{jk})$ 直接指示哪个特征解释了 $i$ 与 $j$
+              的相似性。 <strong>4. INT8 安全。</strong>ADD/CMP 不溢出；MUL 在
+              INT8 下 $127\times 127=16129$ 直接溢出。
+            </p>
+          </section>
+
+          <!-- 10.3 -->
+          <section id="hard" class="section">
+            <h2 class="section-title">10.3 Hard Tropical Attention</h2>
+            <div class="math-block">
+              $$\text{TropAttn}_i = V_{j^*}, \qquad j^* = \arg\max_j\,
+              \max_k(Q_{ik}+K_{jk})$$
+            </div>
+            <p>
+              每个 query <strong>选择恰好一个</strong> key-value
+              对，是一种硬路由机制。
+            </p>
+
+            <h3 class="sub-title">逐阶段复杂度</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>阶段</th>
+                  <th>FLOPs（全部 head 合计）</th>
+                  <th>说明</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Score</td>
+                  <td>$L^2(2d-H)$ ADD+CMP</td>
+                  <td>MUL = 0</td>
+                </tr>
+                <tr>
+                  <td>Selection</td>
+                  <td>$L^2 H$ CMP</td>
+                  <td>online argmax，无需存储 $L^2$ score</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Value 聚合</strong></td>
+                  <td><strong>$L\cdot d_v$ copy</strong></td>
+                  <td>每 query 仅复制 winner 的 value</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="callout insight">
+              <div class="callout-title">关键节省</div>
+              <p>
+                Value 阶段从 $O(L^2 d_v)$ 降至 $\boxed{O(Ld_v)}$。 $L=2048$ 时从
+                $1.07\,\text{G}$ FLOPs 降至 $2.62\times 10^5$ copy ——减少
+                <strong>4096×</strong>。
+              </p>
+            </div>
+          </section>
+
+          <!-- 10.4 -->
+          <section id="bsm-attn" class="section">
+            <h2 class="section-title">10.4 BSM Tropical Attention</h2>
+            <p>
+              纯 tropical 仅选 <strong>1 维度获胜者</strong>，BSM 引入
+              <strong>$B_d$ 维度获胜者</strong>：
+            </p>
+            <div class="math-block">
+              $$s_{ij}^{\text{BSM}} = \sum_{b=1}^{B_d} \max_{k\in
+              G_b}(Q_{ik}+K_{jk})$$
+            </div>
+
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>步骤</th>
+                  <th>运算</th>
+                  <th>数量</th>
+                  <th>类型</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>坐标求和</td>
+                  <td>$Q_{ik}+K_{jk}$</td>
+                  <td>$d$</td>
+                  <td>ADD</td>
+                </tr>
+                <tr>
+                  <td>块内 max</td>
+                  <td>每块 $s-1$ 次比较</td>
+                  <td>$d-B_d$</td>
+                  <td>CMP</td>
+                </tr>
+                <tr>
+                  <td>跨块求和</td>
+                  <td>$B_d$ 块和</td>
+                  <td>$B_d-1$</td>
+                  <td>ADD</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>总计</strong></td>
+                  <td colspan="2"><strong>$2d-1$</strong></td>
+                  <td><strong>ADD + CMP（MUL=0）</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <p>
+              BSM 是从纯
+              tropical（$B_d=1$）到无加权点积（$B_d=d$）的<strong>连续谱</strong>，
+              推荐默认 $s=8 \Rightarrow B_d=d/8$。
+            </p>
+
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 800 280"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="BSM Attention 谱"
+              >
+                <rect width="800" height="280" fill="#ffffff" />
+                <text
+                  x="400"
+                  y="24"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="14"
+                  font-weight="700"
+                  fill="#0f172a"
+                >
+                  BSM Attention 谱：从纯 tropical 到无加权点积
+                </text>
+                <line
+                  x1="80"
+                  y1="170"
+                  x2="720"
+                  y2="170"
+                  stroke="#475569"
+                  stroke-width="2"
+                />
+                <g font-family="Inter" font-size="11" fill="#475569">
+                  <line x1="100" y1="166" x2="100" y2="174" />
+                  <text x="100" y="190" text-anchor="middle">$B_d=1$</text>
+                  <line x1="260" y1="166" x2="260" y2="174" />
+                  <text x="260" y="190" text-anchor="middle">$B_d=4$</text>
+                  <line x1="420" y1="166" x2="420" y2="174" />
+                  <text x="420" y="190" text-anchor="middle">$B_d=16$</text>
+                  <line x1="580" y1="166" x2="580" y2="174" />
+                  <text x="580" y="190" text-anchor="middle">$B_d=d/2$</text>
+                  <line x1="700" y1="166" x2="700" y2="174" />
+                  <text x="700" y="190" text-anchor="middle">$B_d=d$</text>
+                </g>
+                <!-- labels above -->
+                <g font-family="Inter" font-size="11">
+                  <rect
+                    x="60"
+                    y="60"
+                    width="120"
+                    height="50"
+                    rx="6"
+                    fill="#fef3c7"
+                    stroke="#f59e0b"
+                  />
+                  <text
+                    x="120"
+                    y="80"
+                    text-anchor="middle"
+                    font-weight="700"
+                    fill="#78350f"
+                  >
+                    纯 Tropical
+                  </text>
+                  <text x="120" y="98" text-anchor="middle" fill="#78350f">
+                    1 个获胜维度
+                  </text>
+
+                  <rect
+                    x="380"
+                    y="60"
+                    width="120"
+                    height="50"
+                    rx="6"
+                    fill="#dcfce7"
+                    stroke="#10b981"
+                  />
+                  <text
+                    x="440"
+                    y="80"
+                    text-anchor="middle"
+                    font-weight="700"
+                    fill="#064e3b"
+                  >
+                    推荐默认
+                  </text>
+                  <text x="440" y="98" text-anchor="middle" fill="#064e3b">
+                    $B_d=d/8$
+                  </text>
+
+                  <rect
+                    x="640"
+                    y="60"
+                    width="120"
+                    height="50"
+                    rx="6"
+                    fill="#dbeafe"
+                    stroke="#3b82f6"
+                  />
+                  <text
+                    x="700"
+                    y="80"
+                    text-anchor="middle"
+                    font-weight="700"
+                    fill="#1e3a8a"
+                  >
+                    无加权点积
+                  </text>
+                  <text x="700" y="98" text-anchor="middle" fill="#1e3a8a">
+                    每块 1 维度
+                  </text>
+                </g>
+                <line
+                  x1="120"
+                  y1="110"
+                  x2="120"
+                  y2="166"
+                  stroke="#f59e0b"
+                  stroke-width="1.5"
+                  stroke-dasharray="3,3"
+                />
+                <line
+                  x1="440"
+                  y1="110"
+                  x2="440"
+                  y2="166"
+                  stroke="#10b981"
+                  stroke-width="1.5"
+                  stroke-dasharray="3,3"
+                />
+                <line
+                  x1="700"
+                  y1="110"
+                  x2="700"
+                  y2="166"
+                  stroke="#3b82f6"
+                  stroke-width="1.5"
+                  stroke-dasharray="3,3"
+                />
+
+                <!-- 下方说明 -->
+                <foreignObject x="80" y="218" width="640" height="48">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="
+                      font-size: 12px;
+                      font-family: Inter;
+                      text-align: center;
+                      color: #475569;
+                    "
+                  >
+                    密度 $B_d/d$ 控制相似度信号丰富度：低密度 → 高可解释 +
+                    低梯度密度；高密度 → 退化为线性
+                  </div>
+                </foreignObject>
+              </svg>
+              <figcaption>
+                BSM Attention 在表达力（block
+                数）与可解释性之间提供连续可调节点。
+              </figcaption>
+            </figure>
+
+            <p>
+              Selection 策略：
+              <strong>Hard</strong>（推理）$\text{Attn}_i = V_{\arg\max_j
+              s_{ij}^{\text{BSM}}}$；
+              <strong>Tempered</strong>（训练）$\text{Attn}_i = \sum_j
+              \mathrm{softmax}(s_i^{\text{BSM}}/T)_j\cdot V_j$。
+            </p>
+          </section>
+
+          <!-- 10.5 -->
+          <section id="multi-head" class="section">
+            <h2 class="section-title">10.5 Tropical Multi-Head Attention</h2>
+            <p>
+              不同 head 使用不同温度
+              $T_h$，形成<strong>多分辨率</strong>注意力：
+            </p>
+            <div class="math-block">
+              $$\text{head}_h = \sum_j
+              \mathrm{softmax}\!\left(\frac{s_{ij,h}^{\text{BSM}}}{T_h}\right)_j
+              V_j^{(h)}, \qquad T_h = T_0\beta^{h-1}$$
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Head</th>
+                  <th>$T_h$</th>
+                  <th>行为</th>
+                  <th>角色</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td>2.0</td>
+                  <td>近均匀</td>
+                  <td>全局上下文聚合（classical head）</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>1.0</td>
+                  <td>标准 softmax</td>
+                  <td>平衡探索</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>0.5</td>
+                  <td>较尖锐</td>
+                  <td>局部特征聚焦</td>
+                </tr>
+                <tr>
+                  <td>4</td>
+                  <td>0.25</td>
+                  <td>尖锐</td>
+                  <td>半硬路由</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>5–8</td>
+                  <td>$\le 0.125$</td>
+                  <td>近 argmax</td>
+                  <td><strong>tropical head</strong>，硬路由 + 完全可解释</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="callout insight">
+              <div class="callout-title">不是近似，是多尺度架构</div>
+              <p>
+                低温 head 提供可解释路由，高温 head
+                提供分布式特征——两类协同工作。
+              </p>
+            </div>
+          </section>
+
+          <!-- 10.6 -->
+          <section id="complexity" class="section">
+            <h2 class="section-title">
+              10.6 定量复杂度对比（$L=2048, d=128, H=16$）
+            </h2>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>指标</th>
+                  <th>Standard</th>
+                  <th>Tropical Hard</th>
+                  <th>BSM ($B_d=16$)</th>
+                  <th>Linear Attn</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Score 公式</td>
+                  <td>$\sum_k Q K$</td>
+                  <td>$\max_k(Q+K)$</td>
+                  <td>$\sum_b \max_{G_b}(Q+K)$</td>
+                  <td>$\phi(Q)(\phi(K)^T V)$</td>
+                </tr>
+                <tr>
+                  <td>Score FLOPs</td>
+                  <td>$1.07$ G</td>
+                  <td>$1.01$ G</td>
+                  <td>$1.07$ G</td>
+                  <td>$4.2$ M</td>
+                </tr>
+                <tr>
+                  <td>Softmax/Select</td>
+                  <td>$336$ M</td>
+                  <td>$67$ M</td>
+                  <td>$4.2$ M</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>Value FLOPs</td>
+                  <td>$1.07$ G</td>
+                  <td><strong>$0.26$ M</strong></td>
+                  <td><strong>$0.26$ M</strong></td>
+                  <td>$4.2$ M</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Total</strong></td>
+                  <td>2.48 G</td>
+                  <td><strong>1.08 G</strong></td>
+                  <td><strong>1.07 G</strong></td>
+                  <td>8.4 M</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>MUL count</strong></td>
+                  <td>1.07 G</td>
+                  <td><strong>0</strong></td>
+                  <td><strong>0</strong></td>
+                  <td>4.2 M</td>
+                </tr>
+                <tr>
+                  <td>Memory</td>
+                  <td>67.1 M</td>
+                  <td>32 K</td>
+                  <td>2 K</td>
+                  <td>1 K</td>
+                </tr>
+              </tbody>
+            </table>
+            <ul class="bullet-list">
+              <li>
+                Score FLOPs 总量几乎相同，但<strong>运算类型完全不同</strong>。
+              </li>
+              <li>Value 是最大差异——Hard Tropical 的 Value 阶段几乎为零。</li>
+              <li>
+                <strong>MUL count = 0</strong>：消除所有乘法器，INT8 友好。
+              </li>
+              <li>
+                Memory 减少 <strong>2048×</strong>（仅存 winner indices）。
+              </li>
+            </ul>
+          </section>
+
+          <!-- 10.7 -->
+          <section id="flash" class="section">
+            <h2 class="section-title">10.7 与 Flash Attention 的关系</h2>
+            <p>
+              <strong>Flash Attention 的 running max 就是热带前缀运算</strong>：
+            </p>
+            <div class="math-block">
+              $$m_i^{(\text{new})} = m_i^{(\text{old})} \oplus s_{ij} =
+              \max(m_i^{(\text{old})}, s_{ij})$$
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>步骤</th>
+                  <th>Flash Attention</th>
+                  <th>Tropical Attention</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Tile score</td>
+                  <td>MUL+ADD</td>
+                  <td>ADD+CMP</td>
+                </tr>
+                <tr>
+                  <td>归一化</td>
+                  <td>$m_i, d_i$ + exp/sum/rescale</td>
+                  <td>仅 $m_i$ + winner index</td>
+                </tr>
+                <tr>
+                  <td>Value</td>
+                  <td>加权求和+rescale</td>
+                  <td>复制 winner value</td>
+                </tr>
+                <tr>
+                  <td>Online 正确性</td>
+                  <td>需 rescaling 补偿 exp</td>
+                  <td><strong>天然正确（max 结合律）</strong></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="callout insight">
+              <div class="callout-title">天然适配 tiling</div>
+              <p>
+                Tropical attention 的 online 计算<strong>更简单</strong>——无需
+                exp/sum/rescale 三步舞，仅跟踪 running max + winner。
+              </p>
+            </div>
+          </section>
+
+          <!-- 10.8 -->
+          <section id="anneal" class="section">
+            <h2 class="section-title">
+              10.8 Tempered 退火：从 Softmax 到 Tropical
+            </h2>
+            <p>Hard tropical ($T=0$) 直接训练梯度消失。三阶段退火：</p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>阶段</th>
+                  <th>Epoch %</th>
+                  <th>$T$</th>
+                  <th>行为</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Exploration</td>
+                  <td>0–30%</td>
+                  <td>$T_{\text{high}}=5.0$</td>
+                  <td>近均匀，全局探索</td>
+                </tr>
+                <tr>
+                  <td>Annealing</td>
+                  <td>30–80%</td>
+                  <td>$T_{\text{high}}\to T_{\text{low}}$ 指数衰减</td>
+                  <td>逐步尖锐化，dominant pair 涌现</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Crystallization</strong></td>
+                  <td>80–100%</td>
+                  <td>$T_{\text{low}}=0.01$ 或 hard argmax</td>
+                  <td>近 one-hot，fine-tune 路由</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 720 240"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="温度退火曲线"
+              >
+                <rect width="720" height="240" fill="#ffffff" />
+                <text
+                  x="360"
+                  y="22"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="14"
+                  font-weight="700"
+                  fill="#0f172a"
+                >
+                  三阶段退火：温度与 attention 集中度
+                </text>
+                <line
+                  x1="60"
+                  y1="200"
+                  x2="680"
+                  y2="200"
+                  stroke="#475569"
+                  stroke-width="1.2"
+                />
+                <line
+                  x1="60"
+                  y1="50"
+                  x2="60"
+                  y2="200"
+                  stroke="#475569"
+                  stroke-width="1.2"
+                />
+                <text
+                  x="370"
+                  y="226"
+                  text-anchor="middle"
+                  font-size="11"
+                  fill="#475569"
+                >
+                  训练进度
+                </text>
+                <text
+                  x="20"
+                  y="125"
+                  font-size="11"
+                  fill="#475569"
+                  transform="rotate(-90 20 125)"
+                >
+                  温度 $T$（log 刻度）
+                </text>
+                <!-- regions -->
+                <rect
+                  x="60"
+                  y="50"
+                  width="186"
+                  height="150"
+                  fill="#fef3c7"
+                  opacity="0.5"
+                />
+                <rect
+                  x="246"
+                  y="50"
+                  width="310"
+                  height="150"
+                  fill="#dbeafe"
+                  opacity="0.4"
+                />
+                <rect
+                  x="556"
+                  y="50"
+                  width="124"
+                  height="150"
+                  fill="#dcfce7"
+                  opacity="0.5"
+                />
+                <text
+                  x="153"
+                  y="68"
+                  text-anchor="middle"
+                  font-size="11"
+                  fill="#78350f"
+                  font-weight="700"
+                >
+                  Exploration
+                </text>
+                <text
+                  x="401"
+                  y="68"
+                  text-anchor="middle"
+                  font-size="11"
+                  fill="#1e3a8a"
+                  font-weight="700"
+                >
+                  Annealing
+                </text>
+                <text
+                  x="618"
+                  y="68"
+                  text-anchor="middle"
+                  font-size="11"
+                  fill="#064e3b"
+                  font-weight="700"
+                >
+                  Crystallization
+                </text>
+                <!-- temp curve: T high constant, exp decay, T low constant -->
+                <path
+                  d="M 60 70 L 246 70 Q 380 70 556 180 L 680 195"
+                  fill="none"
+                  stroke="#dc2626"
+                  stroke-width="2.4"
+                />
+                <text x="120" y="88" font-size="10" fill="#dc2626">$T=5$</text>
+                <text x="600" y="178" font-size="10" fill="#dc2626">
+                  $T\to 0.01$
+                </text>
+                <!-- top-1 weight curve -->
+                <path
+                  d="M 60 175 L 246 165 Q 380 130 556 75 L 680 60"
+                  fill="none"
+                  stroke="#0d9488"
+                  stroke-width="2.4"
+                />
+                <text x="100" y="190" font-size="10" fill="#0d9488">
+                  top-1 weight ≈ 0.25
+                </text>
+                <text x="580" y="55" font-size="10" fill="#0d9488">
+                  top-1 → 1.0
+                </text>
+              </svg>
+              <figcaption>
+                温度曲线（红）单调下降，attention 集中度 top-1
+                weight（绿）反向上升至 1。
+              </figcaption>
+            </figure>
+
+            <div class="callout">
+              <div class="callout-title">经验观察</div>
+              <p>
+                大型 LLM 中许多训练好的 attention head
+                自然趋向硬路由（top-1>0.5，top-3>0.9）。Tempered annealing
+                <strong>不是近似</strong>，而是加速这一自然趋势。
+              </p>
+            </div>
+          </section>
+
+          <!-- 10.9 -->
+          <section id="numeric" class="section">
+            <h2 class="section-title">10.9 数值示例（$L=4, d=3$）</h2>
+            <p>取</p>
+            <div class="math-block">
+              $$Q=\begin{pmatrix}1&0&2\\0&3&1\\2&1&0\\1&1&1\end{pmatrix},\;
+              K=\begin{pmatrix}0&1&1\\2&0&1\\1&2&0\\0&0&2\end{pmatrix},\;
+              V=\begin{pmatrix}1&0&1\\0&1&0\\1&1&1\\0&0&1\end{pmatrix}$$
+            </div>
+
+            <p>Tropical score $S^{\text{trop}}_{ij}=\max_k(Q_{ik}+K_{jk})$：</p>
+            <div class="math-block">
+              $$S^{\text{trop}}=\begin{pmatrix}3&3&2&4\\4&3&5&3\\2&4&3&2\\2&3&3&3\end{pmatrix}$$
+            </div>
+
+            <p>Hard selection 结果对比：</p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Query</th>
+                  <th>Std 输出（$\alpha V$）</th>
+                  <th>Tropical 输出（$V_{j^*}$）</th>
+                  <th>Winner $(j^*, k^*)$</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>0</td>
+                  <td>$(0.20, 0.47, 0.60)$</td>
+                  <td>$(0,0,1)$</td>
+                  <td>$j^*=3, k^*=3$ ($Q_{03}+K_{33}=4$)</td>
+                </tr>
+                <tr>
+                  <td>1</td>
+                  <td>$(0.89, 0.72, 0.96)$</td>
+                  <td>$(1,1,1)$</td>
+                  <td>$j^*=2, k^*=2$ ($Q_{12}+K_{22}=5$)</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>$(0.52, 0.88, 0.56)$</td>
+                  <td>$(0,1,0)$</td>
+                  <td>$j^*=1, k^*=1$ ($Q_{21}+K_{11}=4$)</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>$(0.50, 0.64, 0.68)$</td>
+                  <td>$(0,1,0)$</td>
+                  <td>$j^*=1, k^*=1$ ($Q_{31}+K_{11}=3$)</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              Tropical attention 执行<strong>硬路由</strong>（每 query 选择 1 个
+              token）， 而标准 attention 输出所有 value
+              的<strong>加权平均</strong>。
+            </p>
+          </section>
+
+          <!-- 10.10 -->
+          <section id="impl" class="section">
+            <h2 class="section-title">10.10 PyTorch 实现</h2>
+            <pre
+              class="code-block"
+            ><code><span class="tok-kw">import</span> torch
+<span class="tok-kw">import</span> torch.nn <span class="tok-kw">as</span> nn
+<span class="tok-kw">import</span> torch.nn.functional <span class="tok-kw">as</span> F
+<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Optional, Tuple
+
+
+<span class="tok-kw">class</span> <span class="tok-cls">TropicalAttention</span>(nn.Module):
+    <span class="tok-str">"""BSM tropical attention with tempered or hard selection.
+
+    Score computation uses only ADD + CMP (zero multiplications).
+    """</span>
+
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, d_model, num_heads, block_size=<span class="tok-num">8</span>,
+                 temperature=<span class="tok-num">1.0</span>, hard=<span class="tok-kw">False</span>):
+        super().__init__()
+        <span class="tok-kw">assert</span> d_model % num_heads == <span class="tok-num">0</span>
+        self.d_model, self.num_heads = d_model, num_heads
+        self.d_k = d_model // num_heads
+        self.block_size = min(block_size, self.d_k)
+        <span class="tok-kw">assert</span> self.d_k % self.block_size == <span class="tok-num">0</span>
+        self.num_blocks = self.d_k // self.block_size
+        self.temperature, self.hard = temperature, hard
+
+        self.W_Q = nn.Linear(d_model, d_model, bias=<span class="tok-kw">False</span>)
+        self.W_K = nn.Linear(d_model, d_model, bias=<span class="tok-kw">False</span>)
+        self.W_V = nn.Linear(d_model, d_model, bias=<span class="tok-kw">False</span>)
+        self.W_O = nn.Linear(d_model, d_model, bias=<span class="tok-kw">False</span>)
+
+    <span class="tok-kw">def</span> <span class="tok-fn">_bsm_score</span>(self, Q, K):
+        <span class="tok-com"># pairwise: (B, H, L_q, L_k, d_k) -- ADD only</span>
+        pairwise = Q.unsqueeze(<span class="tok-num">3</span>) + K.unsqueeze(<span class="tok-num">2</span>)
+        B, H, Lq, Lk, dk = pairwise.shape
+        s, nb = self.block_size, self.num_blocks
+        pairwise = pairwise.view(B, H, Lq, Lk, nb, s)
+        block_max = pairwise.max(dim=<span class="tok-num">-1</span>).values    <span class="tok-com"># CMP</span>
+        <span class="tok-kw">return</span> block_max.sum(dim=<span class="tok-num">-1</span>)              <span class="tok-com"># ADD across blocks</span>
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, Q, K, V, mask=<span class="tok-kw">None</span>):
+        B, L_q, _ = Q.shape
+        L_k = K.shape[<span class="tok-num">1</span>]
+        Q = self.W_Q(Q).view(B, L_q, self.num_heads, self.d_k).transpose(<span class="tok-num">1</span>, <span class="tok-num">2</span>)
+        K = self.W_K(K).view(B, L_k, self.num_heads, self.d_k).transpose(<span class="tok-num">1</span>, <span class="tok-num">2</span>)
+        V = self.W_V(V).view(B, L_k, self.num_heads, self.d_k).transpose(<span class="tok-num">1</span>, <span class="tok-num">2</span>)
+
+        scores = self._bsm_score(Q, K)         <span class="tok-com"># zero MUL in score path</span>
+        <span class="tok-kw">if</span> mask <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span>:
+            scores = scores.masked_fill(mask == <span class="tok-num">0</span>, float(<span class="tok-str">"-inf"</span>))
+
+        <span class="tok-kw">if</span> self.hard:
+            winners = scores.argmax(dim=<span class="tok-num">-1</span>)
+            idx = winners.unsqueeze(<span class="tok-num">-1</span>).expand(<span class="tok-num">-1</span>, <span class="tok-num">-1</span>, <span class="tok-num">-1</span>, self.d_k)
+            output = V.gather(<span class="tok-num">2</span>, idx)               <span class="tok-com"># O(L*d_v) copy, no MUL</span>
+            attn_weights = F.one_hot(winners, L_k).float()
+        <span class="tok-kw">else</span>:
+            attn_weights = F.softmax(scores / self.temperature, dim=<span class="tok-num">-1</span>)
+            output = torch.matmul(attn_weights, V)
+
+        output = output.transpose(<span class="tok-num">1</span>, <span class="tok-num">2</span>).contiguous().view(B, L_q, self.d_model)
+        <span class="tok-kw">return</span> self.W_O(output), attn_weights
+
+
+<span class="tok-com"># ── Usage ──────────────────────────────────────────────</span>
+<span class="tok-kw">if</span> __name__ == <span class="tok-str">"__main__"</span>:
+    B, L, d_model, H = <span class="tok-num">2</span>, <span class="tok-num">128</span>, <span class="tok-num">256</span>, <span class="tok-num">8</span>
+    model = TropicalAttention(d_model, H, block_size=<span class="tok-num">4</span>,
+                              temperature=<span class="tok-num">0.5</span>, hard=<span class="tok-kw">False</span>)
+    x = torch.randn(B, L, d_model)
+    out, w = model(x, x, x)
+    print(<span class="tok-str">f"Output: {out.shape}, Weights: {w.shape}"</span>)
+    print(<span class="tok-str">f"Top-1 weight: {w.max(dim=-1).values.mean():.3f}"</span>)
+    print(<span class="tok-str">f"Sparsity (&lt; 0.01): {(w &lt; 0.01).float().mean():.1%}"</span>)
+</code></pre>
+          </section>
+
+          <!-- 10.11 -->
+          <section id="tradeoff" class="section">
+            <h2 class="section-title">10.11 Tropical Attention 的优劣分析</h2>
+
+            <div class="three-col">
+              <div class="info-card emerald">
+                <div class="info-title">核心优势</div>
+                <ul class="bullet-list compact">
+                  <li>Score 阶段零 MUL（仅 ADD+CMP）</li>
+                  <li>Hard Value 聚合 $O(Ld_v)$</li>
+                  <li>每 query winner 完全可解释</li>
+                  <li>INT8 无损（不溢出）</li>
+                  <li>Memory $O(HL)$ 适合超长序列</li>
+                  <li>与 Flash Attention tiling 兼容</li>
+                </ul>
+              </div>
+              <div class="info-card amber">
+                <div class="info-title">核心劣势</div>
+                <ul class="bullet-list compact">
+                  <li>Score 仍 $O(L^2 d)$，未破二次瓶颈</li>
+                  <li>Hard 模式损失 soft mixing</li>
+                  <li>训练需 tempered annealing</li>
+                  <li>argmax 梯度依赖 STE / Gumbel</li>
+                  <li>生态不成熟（缺 CUDA kernel）</li>
+                  <li>BSM block size 需调优</li>
+                </ul>
+              </div>
+              <div class="info-card violet">
+                <div class="info-title">最佳适用</div>
+                <ul class="bullet-list compact">
+                  <li>推理阶段（trained → hard 切换）</li>
+                  <li>可解释性需求高</li>
+                  <li>INT8 / 低比特硬件</li>
+                  <li>超长序列 ($L > 10^5$)</li>
+                  <li>边缘设备 / 神经形态芯片</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="callout insight">
+              <div class="callout-title">范式转换</div>
+              <p>
+                Tropical attention 不是标准 attention
+                的近似——它是<strong>不同的注意力范式</strong>：
+                以<strong>硬路由</strong>取代软混合，以
+                <strong>ADD/CMP</strong> 取代 MUL。
+              </p>
+            </div>
+          </section>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch09-bsm.html">
+              <div class="nav-label">Part 09</div>
+              <div class="nav-title">BSM 算法</div>
+            </a>
+            <a class="nav-next" href="ch11-tropical-moe.html">
+              <div class="nav-label">Part 11</div>
+              <div class="nav-title">Tropical MoE</div>
+            </a>
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

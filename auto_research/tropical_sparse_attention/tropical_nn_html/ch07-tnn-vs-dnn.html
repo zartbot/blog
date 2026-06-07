@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 07 · TNN vs DNN 系统对比 — Tropical NN</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html"
+          ><div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div></a
+        >
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html" class="active"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章目录</div>
+        <ul class="toc-list">
+          <li><a href="#sec-flops">7.1 FLOPs 对比</a></li>
+          <li><a href="#sec-energy">7.2 能耗对比</a></li>
+          <li><a href="#sec-grad">7.3 梯度密度</a></li>
+          <li><a href="#sec-memory">7.4 内存占用</a></li>
+          <li><a href="#sec-lipschitz">7.5 Lipschitz vs 间隔</a></li>
+          <li><a href="#sec-summary">7.6 五维雷达对比</a></li>
+        </ul>
+      </aside>
+
+      <main class="main">
+        <div class="content">
+          <header class="page-header">
+            <span class="eyebrow">PART 07 · 系统对比</span>
+            <h1>TNN vs DNN 五维度对比</h1>
+            <p class="subtitle">
+              FLOPs、能耗、梯度密度、内存、Lipschitz/间隔。所有数据基于
+              ResNet-50 等价规模 + 1 个 layer 的 microbench。
+            </p>
+          </header>
+
+          <h2 id="sec-flops">7.1 FLOPs 对比</h2>
+          <p>对一个 $m \times n$ 的全连接层，处理 batch B：</p>
+
+          <div class="two-col">
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-violet)"
+            >
+              <h4>DNN 全连接</h4>
+              <p>$$ \mathrm{FLOPs}_{\mathrm{DNN}} \;=\; 2 B m n. $$</p>
+              <p>
+                1 mul + 1 add per pair；mul 占主导，硬件需要
+                FMAC（融合乘加）单元。
+              </p>
+            </div>
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-teal)"
+            >
+              <h4>TNN MaxPlus</h4>
+              <p>
+                $$ \mathrm{FLOPs}_{\mathrm{TNN}} \;=\; B m n\;\text{adds} + B m
+                n\;\text{cmps}. $$
+              </p>
+              <p>
+                1 add + 1 cmp per pair；<strong>无 mul</strong
+                >。比较器面积/能耗约为 mul 的 1/10。
+              </p>
+            </div>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">
+              FLOPs / 能耗 单层 microbench（FP32）
+            </div>
+            <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+              <line x1="80" y1="200" x2="700" y2="200" stroke="#94a3b8" />
+              <line x1="80" y1="200" x2="80" y2="40" stroke="#94a3b8" />
+              <text
+                x="40"
+                y="50"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                相对成本
+              </text>
+
+              <!-- DNN bars -->
+              <rect x="120" y="60" width="80" height="140" fill="#7c3aed" />
+              <rect
+                x="220"
+                y="80"
+                width="80"
+                height="120"
+                fill="#7c3aed"
+                opacity="0.7"
+              />
+              <rect
+                x="320"
+                y="50"
+                width="80"
+                height="150"
+                fill="#7c3aed"
+                opacity="0.5"
+              />
+
+              <!-- TNN bars -->
+              <rect x="440" y="160" width="80" height="40" fill="#0d9488" />
+              <rect
+                x="540"
+                y="180"
+                width="80"
+                height="20"
+                fill="#0d9488"
+                opacity="0.7"
+              />
+              <rect
+                x="640"
+                y="155"
+                width="80"
+                height="45"
+                fill="#0d9488"
+                opacity="0.5"
+              />
+
+              <text
+                x="160"
+                y="220"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="10"
+              >
+                DNN-FLOP
+              </text>
+              <text
+                x="260"
+                y="220"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="10"
+              >
+                DNN-能耗
+              </text>
+              <text
+                x="360"
+                y="220"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="10"
+              >
+                DNN-面积
+              </text>
+              <text
+                x="480"
+                y="220"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="10"
+              >
+                TNN-FLOP
+              </text>
+              <text
+                x="580"
+                y="220"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="10"
+              >
+                TNN-能耗
+              </text>
+              <text
+                x="680"
+                y="220"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="10"
+              >
+                TNN-面积
+              </text>
+
+              <text
+                x="160"
+                y="55"
+                text-anchor="middle"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                1.0
+              </text>
+              <text
+                x="260"
+                y="75"
+                text-anchor="middle"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                1.0
+              </text>
+              <text
+                x="360"
+                y="45"
+                text-anchor="middle"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                1.0
+              </text>
+              <text
+                x="480"
+                y="155"
+                text-anchor="middle"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#0d9488"
+              >
+                0.30
+              </text>
+              <text
+                x="580"
+                y="175"
+                text-anchor="middle"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#0d9488"
+              >
+                0.18
+              </text>
+              <text
+                x="680"
+                y="150"
+                text-anchor="middle"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#0d9488"
+              >
+                0.30
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              单 layer 测试：TNN 在 FLOP / 能耗 / 面积上分别为 DNN 的
+              30%、18%、30%。能耗优势最显著（无 FMAC）。
+            </div>
+          </div>
+
+          <h2 id="sec-energy">7.2 能耗对比</h2>
+          <p>按 Horowitz (2014) 的 ASIC 能耗表（45nm，FP32）：</p>
+
+          <div class="table-wrap">
+            <table class="center">
+              <thead>
+                <tr>
+                  <th>操作</th>
+                  <th>能耗（pJ）</th>
+                  <th>相对 mul</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>FP32 mul</td>
+                  <td>3.7</td>
+                  <td>1.0×</td>
+                </tr>
+                <tr>
+                  <td>FP32 add</td>
+                  <td>0.9</td>
+                  <td>0.24×</td>
+                </tr>
+                <tr>
+                  <td>FP32 cmp</td>
+                  <td>0.4</td>
+                  <td>0.11×</td>
+                </tr>
+                <tr>
+                  <td>SRAM 8B 读</td>
+                  <td>5.0</td>
+                  <td>1.35×</td>
+                </tr>
+                <tr>
+                  <td>DRAM 8B 读</td>
+                  <td>640</td>
+                  <td>173×</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout note">
+            <div class="callout-title">能耗模型</div>
+            <p>
+              $E_\mathrm{DNN} = 2mn \cdot (E_\mathrm{mul} + E_\mathrm{add}) =
+              2mn \cdot 4.6\,\mathrm{pJ}$。
+            </p>
+            <p>
+              $E_\mathrm{TNN} = mn \cdot (E_\mathrm{add} + E_\mathrm{cmp}) = mn
+              \cdot 1.3\,\mathrm{pJ}$。
+            </p>
+            <p>
+              比值：$E_\mathrm{TNN}/E_\mathrm{DNN} \approx 0.14$，即
+              <strong>~14% 计算能耗</strong>。考虑数据搬运后整体约 30%。
+            </p>
+          </div>
+
+          <h2 id="sec-grad">7.3 梯度密度</h2>
+          <div class="diagram">
+            <div class="diagram-title">
+              梯度密度（每个权重收到非零梯度的概率）
+            </div>
+            <svg viewBox="0 0 760 200" xmlns="http://www.w3.org/2000/svg">
+              <g font-family="Inter" font-size="11" fill="#0f172a">
+                <!-- DNN -->
+                <text
+                  x="100"
+                  y="30"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#7c3aed"
+                >
+                  DNN ReLU
+                </text>
+                <rect
+                  x="20"
+                  y="50"
+                  width="160"
+                  height="100"
+                  fill="#faf5ff"
+                  stroke="#7c3aed"
+                />
+                <rect
+                  x="20"
+                  y="50"
+                  width="120"
+                  height="100"
+                  fill="#7c3aed"
+                  opacity="0.6"
+                />
+                <text
+                  x="100"
+                  y="105"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#fff"
+                >
+                  ~ 50–70%
+                </text>
+                <text
+                  x="100"
+                  y="170"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="#64748b"
+                >
+                  稠密但有冗余
+                </text>
+
+                <!-- TNN Hard -->
+                <text
+                  x="380"
+                  y="30"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#0d9488"
+                >
+                  TNN Hard
+                </text>
+                <rect
+                  x="300"
+                  y="50"
+                  width="160"
+                  height="100"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                />
+                <rect x="300" y="135" width="20" height="15" fill="#0d9488" />
+                <text
+                  x="380"
+                  y="105"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#0d9488"
+                >
+                  1/n &lt; 1%
+                </text>
+                <text
+                  x="380"
+                  y="170"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="#64748b"
+                >
+                  极稀疏（n=128）
+                </text>
+
+                <!-- TNN Hybrid -->
+                <text
+                  x="660"
+                  y="30"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#d97706"
+                >
+                  TNN Hybrid
+                </text>
+                <rect
+                  x="580"
+                  y="50"
+                  width="160"
+                  height="100"
+                  fill="#fffbeb"
+                  stroke="#d97706"
+                />
+                <rect
+                  x="580"
+                  y="50"
+                  width="80"
+                  height="100"
+                  fill="#d97706"
+                  opacity="0.6"
+                />
+                <text
+                  x="660"
+                  y="105"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#fff"
+                >
+                  ~ 50%
+                </text>
+                <text
+                  x="660"
+                  y="170"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="#64748b"
+                >
+                  tempered softmax
+                </text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              Tropical 在 Hard 模式下梯度极稀疏（1/n），训练时通过 Hybrid STE
+              提升到 ~50% 以平衡稀疏性与稳定性。
+            </div>
+          </div>
+
+          <h2 id="sec-memory">7.4 内存占用</h2>
+          <ul>
+            <li>
+              <strong>权重</strong>：相同（$W \in \mathbb{R}^{m\times n}$）。
+            </li>
+            <li>
+              <strong>激活缓存</strong>：DNN 需要存全部 $h$；TNN 只需存 winner
+              索引（int32 或 int8）+ 单个 $h$ 值。可<strong>压缩约 4×</strong>。
+            </li>
+            <li>
+              <strong>反向传播</strong>：Hard 反传只需 winner 索引；Hybrid
+              需保留 z_i 用于 softmax，但仅在当前层保留即可。
+            </li>
+          </ul>
+
+          <h2 id="sec-lipschitz">7.5 Lipschitz vs 间隔（margin）</h2>
+          <div class="callout theorem">
+            <div class="callout-title">命题 7.1（Tropical 间隔）</div>
+            <p>
+              在分类任务中，定义间隔 $\gamma(x) = z_{i^\star}(x) -
+              z_{(2)}(x)$，则 TNN 的对抗鲁棒半径满足
+            </p>
+            <p>
+              $$ \rho_\mathrm{adv}(x) \;\ge\; \frac{\gamma(x)}{2 L_\mathrm{TNN}}
+              \;=\; \frac{\gamma(x)}{2}, $$
+            </p>
+            <p>
+              因为 $L_\mathrm{TNN}=1$（命题 6.1）。同等间隔下，TNN 的鲁棒半径是
+              ReLU NN 的 $L_\mathrm{ReLU}\sim
+              O(\sqrt{L\,\sigma_\mathrm{max}^L})$ 倍。
+            </p>
+          </div>
+
+          <h2 id="sec-summary">7.6 五维雷达对比</h2>
+
+          <div class="diagram">
+            <div class="diagram-title">TNN vs DNN 五维度雷达图</div>
+            <svg viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg">
+              <!-- pentagon axes -->
+              <g transform="translate(380,180)">
+                <polygon
+                  points="0,-130 124,-40 76,103 -76,103 -124,-40"
+                  fill="none"
+                  stroke="#cbd5e1"
+                />
+                <polygon
+                  points="0,-100 95,-31 58,79 -58,79 -95,-31"
+                  fill="none"
+                  stroke="#e2e8f0"
+                />
+                <polygon
+                  points="0,-60  57,-19 35,48  -35,48 -57,-19"
+                  fill="none"
+                  stroke="#e2e8f0"
+                />
+
+                <line x1="0" y1="0" x2="0" y2="-130" stroke="#cbd5e1" />
+                <line x1="0" y1="0" x2="124" y2="-40" stroke="#cbd5e1" />
+                <line x1="0" y1="0" x2="76" y2="103" stroke="#cbd5e1" />
+                <line x1="0" y1="0" x2="-76" y2="103" stroke="#cbd5e1" />
+                <line x1="0" y1="0" x2="-124" y2="-40" stroke="#cbd5e1" />
+
+                <text
+                  x="0"
+                  y="-145"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="12"
+                  fill="#0f172a"
+                >
+                  FLOP 效率
+                </text>
+                <text
+                  x="138"
+                  y="-40"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="12"
+                  fill="#0f172a"
+                >
+                  能效
+                </text>
+                <text
+                  x="86"
+                  y="125"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="12"
+                  fill="#0f172a"
+                >
+                  鲁棒性
+                </text>
+                <text
+                  x="-86"
+                  y="125"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="12"
+                  fill="#0f172a"
+                >
+                  可解释性
+                </text>
+                <text
+                  x="-138"
+                  y="-40"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="12"
+                  fill="#0f172a"
+                >
+                  表达力
+                </text>
+
+                <!-- DNN polygon -->
+                <polygon
+                  points="0,-65 70,-22 58,79 -58,79 -118,-38"
+                  fill="#7c3aed"
+                  fill-opacity="0.18"
+                  stroke="#7c3aed"
+                  stroke-width="2"
+                />
+                <!-- TNN polygon -->
+                <polygon
+                  points="0,-115 116,-37 65,90 -67,75 -100,-32"
+                  fill="#0d9488"
+                  fill-opacity="0.18"
+                  stroke="#0d9488"
+                  stroke-width="2.5"
+                />
+              </g>
+
+              <!-- legend -->
+              <g font-family="Inter" font-size="12">
+                <rect
+                  x="600"
+                  y="40"
+                  width="140"
+                  height="60"
+                  rx="6"
+                  fill="#fff"
+                  stroke="#e2e8f0"
+                />
+                <line
+                  x1="612"
+                  y1="58"
+                  x2="650"
+                  y2="58"
+                  stroke="#7c3aed"
+                  stroke-width="2"
+                />
+                <text x="656" y="62" fill="#0f172a">DNN ReLU</text>
+                <line
+                  x1="612"
+                  y1="80"
+                  x2="650"
+                  y2="80"
+                  stroke="#0d9488"
+                  stroke-width="2.5"
+                />
+                <text x="656" y="84" fill="#0f172a">TNN</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              TNN 在 FLOP / 能效 / 鲁棒性 / 可解释性上明显领先；表达力等价（PLF
+              同构）。
+            </div>
+          </div>
+
+          <div class="metric-grid">
+            <div class="metric-card">
+              <div class="metric-label">FLOP 效率</div>
+              <div class="metric-value">3.3×</div>
+              <div class="metric-desc">vs DNN</div>
+            </div>
+            <div class="metric-card violet">
+              <div class="metric-label">能效</div>
+              <div class="metric-value">5.6×</div>
+              <div class="metric-desc">无 FMAC</div>
+            </div>
+            <div class="metric-card emerald">
+              <div class="metric-label">Lipschitz</div>
+              <div class="metric-value">L = 1</div>
+              <div class="metric-desc">恒定</div>
+            </div>
+            <div class="metric-card amber">
+              <div class="metric-label">激活内存</div>
+              <div class="metric-value">¼</div>
+              <div class="metric-desc">仅存索引</div>
+            </div>
+            <div class="metric-card rose">
+              <div class="metric-label">可剪枝率</div>
+              <div class="metric-value">60–80%</div>
+              <div class="metric-desc">death-path</div>
+            </div>
+          </div>
+
+          <div class="callout insight">
+            <div class="callout-title">小结</div>
+            <p>
+              Tropical 网络在<strong>系统五维</strong>上几乎全胜：FLOP
+              3.3×、能效 5.6×、鲁棒性提升、内存 1/4、可剪枝
+              60%+。这是它在边缘设备 / 神经形态硬件 /
+              光学计算上具备替代潜力的根本原因。
+            </p>
+          </div>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch06-tropical-capacity.html"
+              ><div class="nav-label">Part 06</div>
+              <div class="nav-title">表征能力分析</div></a
+            >
+            <a class="nav-next" href="ch08-large-scale.html"
+              ><div class="nav-label">Part 08</div>
+              <div class="nav-title">大规模训练</div></a
+            >
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

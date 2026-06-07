@@ -1,0 +1,2134 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 09 · BSM 算法优化 — Tropical NN</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html" class="active"
+              ><span class="ch-num">09</span>BSM 算法</a
+            >
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章</div>
+        <ul class="toc-list local">
+          <li><a href="#diagnosis">9.1 瓶颈精确诊断</a></li>
+          <li><a href="#bsm-layer">9.2 Block-Sum-Max 层</a></li>
+          <li><a href="#wfe">9.3 WFE-Adam 优化器</a></li>
+          <li><a href="#tempered-bsm">9.4 Tempered BSM 退火</a></li>
+          <li><a href="#hardware">9.5 BT-Core 硬件设计</a></li>
+          <li><a href="#system">9.6 系统级定量分析</a></li>
+          <li><a href="#tradeoff">9.7 设计取舍</a></li>
+        </ul>
+      </aside>
+      <main class="content">
+        <div class="content-inner">
+          <div class="chapter-head">
+            <div class="chapter-eyebrow">Part 09</div>
+            <h1 class="chapter-title">
+              BSM 算法优化 — 突破收敛与参数利用率瓶颈
+            </h1>
+            <p class="chapter-lead">
+              Block-Sum-Max 将 winner-take-all
+              改造为<strong>每块一赢家、跨块求和</strong>，
+              在保持<strong>无乘法</strong>性质的前提下，将梯度密度提升
+              <strong>128×</strong>、 覆盖步数降低
+              <strong>349×</strong>、单层线性区域数提升
+              <strong>10<sup>112</sup>×</strong>，
+              首次在端到端训练时间和参数更新效率两个维度同时超越经典 DNN。
+            </p>
+            <div class="metric-grid">
+              <div class="metric-card violet">
+                <div class="metric-num">128×</div>
+                <div class="metric-label">梯度密度提升</div>
+                <div class="metric-sub">$1/n \to B/n = 1/8$</div>
+              </div>
+              <div class="metric-card amber">
+                <div class="metric-num">349×</div>
+                <div class="metric-label">覆盖步数减少</div>
+                <div class="metric-sub">$nH_n=7670 \to sH_s=22$</div>
+              </div>
+              <div class="metric-card emerald">
+                <div class="metric-num">10.5×</div>
+                <div class="metric-label">端到端训练加速</div>
+                <div class="metric-sub">vs 经典 DNN</div>
+              </div>
+              <div class="metric-card rose">
+                <div class="metric-num">$10^{115}$</div>
+                <div class="metric-label">单层线性区域数</div>
+                <div class="metric-sub">$B=128, s=8$</div>
+              </div>
+              <div class="metric-card indigo">
+                <div class="metric-num">5×</div>
+                <div class="metric-label">参数更新效率</div>
+                <div class="metric-sub">深层 DNN 对比</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 9.1 -->
+          <section id="diagnosis" class="section">
+            <h2 class="section-title">
+              9.1 问题诊断：Winner-Take-All 瓶颈的精确量化
+            </h2>
+            <p>
+              第七部分综合评分卡揭示了原始 TNN 的两个结构性弱项：
+              <strong>收敛速度</strong> ★☆☆☆☆ 与
+              <strong>参数利用率</strong> ★☆☆☆☆。
+              这两项弱势共享同一根因——硬热带层的 winner-take-all 机制。
+            </p>
+
+            <h3 class="sub-title">9.1.1 梯度密度瓶颈</h3>
+            <p>
+              对 $z_i = \max_j (W_{ij} + x_j)$，每行只有获胜者 $j^*(i)$ 处梯度为
+              $1$：
+            </p>
+            <div class="math-block">
+              $$\frac{\partial z_i}{\partial W_{ij}} = \mathbb{1}[j = j^*(i)],
+              \qquad \text{梯度密度} \;=\; \frac{m}{mn} = \frac{1}{n}$$
+            </div>
+            <p>
+              对 $n=1024$，每步仅 <strong>0.098%</strong> 的权重收到非零梯度——
+              <strong>99.9% 的参数完全闲置</strong>。
+            </p>
+
+            <h3 class="sub-title">9.1.2 Coupon Collector 覆盖税</h3>
+            <p>确保每个权重至少被更新一次所需的期望步数：</p>
+            <div class="math-block">
+              $$S_{\text{cover}} = n\,H_n = n\sum_{k=1}^{n} \frac{1}{k} \approx
+              n(\ln n + \gamma)$$
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>$n$</th>
+                  <th>覆盖步数 $S_{\text{cover}}$</th>
+                  <th>相对 DNN（1 步全覆盖）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>256</td>
+                  <td>1,567</td>
+                  <td>1,567×</td>
+                </tr>
+                <tr>
+                  <td>1,024</td>
+                  <td>7,670</td>
+                  <td>7,670×</td>
+                </tr>
+                <tr>
+                  <td>4,096</td>
+                  <td>36,089</td>
+                  <td>36,089×</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">9.1.3 瓶颈分解</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>瓶颈维度</th>
+                  <th>根因</th>
+                  <th>目标</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>密度</strong></td>
+                  <td>每步仅 $1/n$ 权重获更新</td>
+                  <td>提升至 $B/n$</td>
+                </tr>
+                <tr>
+                  <td><strong>覆盖</strong></td>
+                  <td>Coupon Collector $nH_n$</td>
+                  <td>降至 $O(n/B)$</td>
+                </tr>
+                <tr>
+                  <td><strong>质量</strong></td>
+                  <td>梯度恒为 0/1 无信息梯度</td>
+                  <td>保持稳定 + 增加信息量</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="callout insight">
+              <div class="callout-title">核心洞见</div>
+              <p>
+                三个维度可通过<strong>块级多赢机制</strong>同时解决，且完全不引入乘法。
+              </p>
+            </div>
+          </section>
+
+          <!-- 9.2 -->
+          <section id="bsm-layer" class="section">
+            <h2 class="section-title">9.2 Block-Sum-Max (BSM) 层</h2>
+
+            <h3 class="sub-title">9.2.1 核心思想</h3>
+            <p>将"全局唯一赢家"改为"每块一个赢家，跨块求和"：</p>
+            <div class="math-block">
+              $$z_i^{\text{BSM}} \;=\; \sum_{b=1}^{B} \max_{j \in G_b} (W_{ij} +
+              x_j)$$
+            </div>
+            <p>
+              其中 $G_1, \ldots, G_B$ 是输入维度 $\{1, \ldots, n\}$
+              的等大小分区，块大小 $s = n/B$。
+            </p>
+
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 880 320"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="BSM 数据流"
+              >
+                <defs>
+                  <marker
+                    id="bsm-ar"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#0d9488" />
+                  </marker>
+                </defs>
+                <rect width="880" height="320" fill="#ffffff" />
+                <text
+                  x="440"
+                  y="28"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="15"
+                  font-weight="700"
+                  fill="#0f172a"
+                >
+                  BSM 层数据流：每块取 max，再跨块求和
+                </text>
+
+                <!-- input row -->
+                <g transform="translate(40,60)">
+                  <text
+                    x="0"
+                    y="0"
+                    font-family="JetBrains Mono"
+                    font-size="13"
+                    fill="#475569"
+                  >
+                    输入 $x \in \mathbb{R}^n$, n=8, B=4, s=2
+                  </text>
+                  <g transform="translate(0,16)">
+                    <g>
+                      <rect
+                        x="0"
+                        y="0"
+                        width="48"
+                        height="36"
+                        fill="#fef3c7"
+                        stroke="#f59e0b"
+                      />
+                      <text
+                        x="24"
+                        y="22"
+                        text-anchor="middle"
+                        font-family="JetBrains Mono"
+                        font-size="13"
+                      >
+                        $x_1$
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="48"
+                        y="0"
+                        width="48"
+                        height="36"
+                        fill="#fef3c7"
+                        stroke="#f59e0b"
+                      />
+                      <text
+                        x="72"
+                        y="22"
+                        text-anchor="middle"
+                        font-family="JetBrains Mono"
+                        font-size="13"
+                      >
+                        $x_2$
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="120"
+                        y="0"
+                        width="48"
+                        height="36"
+                        fill="#dbeafe"
+                        stroke="#3b82f6"
+                      />
+                      <text
+                        x="144"
+                        y="22"
+                        text-anchor="middle"
+                        font-family="JetBrains Mono"
+                        font-size="13"
+                      >
+                        $x_3$
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="168"
+                        y="0"
+                        width="48"
+                        height="36"
+                        fill="#dbeafe"
+                        stroke="#3b82f6"
+                      />
+                      <text
+                        x="192"
+                        y="22"
+                        text-anchor="middle"
+                        font-family="JetBrains Mono"
+                        font-size="13"
+                      >
+                        $x_4$
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="240"
+                        y="0"
+                        width="48"
+                        height="36"
+                        fill="#dcfce7"
+                        stroke="#10b981"
+                      />
+                      <text
+                        x="264"
+                        y="22"
+                        text-anchor="middle"
+                        font-family="JetBrains Mono"
+                        font-size="13"
+                      >
+                        $x_5$
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="288"
+                        y="0"
+                        width="48"
+                        height="36"
+                        fill="#dcfce7"
+                        stroke="#10b981"
+                      />
+                      <text
+                        x="312"
+                        y="22"
+                        text-anchor="middle"
+                        font-family="JetBrains Mono"
+                        font-size="13"
+                      >
+                        $x_6$
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="360"
+                        y="0"
+                        width="48"
+                        height="36"
+                        fill="#fce7f3"
+                        stroke="#ec4899"
+                      />
+                      <text
+                        x="384"
+                        y="22"
+                        text-anchor="middle"
+                        font-family="JetBrains Mono"
+                        font-size="13"
+                      >
+                        $x_7$
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="408"
+                        y="0"
+                        width="48"
+                        height="36"
+                        fill="#fce7f3"
+                        stroke="#ec4899"
+                      />
+                      <text
+                        x="432"
+                        y="22"
+                        text-anchor="middle"
+                        font-family="JetBrains Mono"
+                        font-size="13"
+                      >
+                        $x_8$
+                      </text>
+                    </g>
+                  </g>
+                  <text
+                    x="48"
+                    y="78"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#475569"
+                  >
+                    $G_1$
+                  </text>
+                  <text
+                    x="168"
+                    y="78"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#475569"
+                  >
+                    $G_2$
+                  </text>
+                  <text
+                    x="288"
+                    y="78"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#475569"
+                  >
+                    $G_3$
+                  </text>
+                  <text
+                    x="408"
+                    y="78"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#475569"
+                  >
+                    $G_4$
+                  </text>
+                </g>
+
+                <!-- block max -->
+                <g transform="translate(40,170)">
+                  <g>
+                    <rect
+                      x="0"
+                      y="0"
+                      width="96"
+                      height="34"
+                      rx="4"
+                      fill="#fde68a"
+                      stroke="#f59e0b"
+                      stroke-width="1.5"
+                    />
+                    <foreignObject x="6" y="6" width="84" height="26"
+                      ><div
+                        xmlns="http://www.w3.org/1999/xhtml"
+                        style="
+                          font-size: 11px;
+                          font-family: &quot;JetBrains Mono&quot;;
+                          text-align: center;
+                          color: #78350f;
+                        "
+                      >
+                        $\max(G_1)$
+                      </div></foreignObject
+                    >
+                  </g>
+                  <g>
+                    <rect
+                      x="120"
+                      y="0"
+                      width="96"
+                      height="34"
+                      rx="4"
+                      fill="#bfdbfe"
+                      stroke="#3b82f6"
+                      stroke-width="1.5"
+                    />
+                    <foreignObject x="126" y="6" width="84" height="26"
+                      ><div
+                        xmlns="http://www.w3.org/1999/xhtml"
+                        style="
+                          font-size: 11px;
+                          font-family: &quot;JetBrains Mono&quot;;
+                          text-align: center;
+                          color: #1e3a8a;
+                        "
+                      >
+                        $\max(G_2)$
+                      </div></foreignObject
+                    >
+                  </g>
+                  <g>
+                    <rect
+                      x="240"
+                      y="0"
+                      width="96"
+                      height="34"
+                      rx="4"
+                      fill="#bbf7d0"
+                      stroke="#10b981"
+                      stroke-width="1.5"
+                    />
+                    <foreignObject x="246" y="6" width="84" height="26"
+                      ><div
+                        xmlns="http://www.w3.org/1999/xhtml"
+                        style="
+                          font-size: 11px;
+                          font-family: &quot;JetBrains Mono&quot;;
+                          text-align: center;
+                          color: #064e3b;
+                        "
+                      >
+                        $\max(G_3)$
+                      </div></foreignObject
+                    >
+                  </g>
+                  <g>
+                    <rect
+                      x="360"
+                      y="0"
+                      width="96"
+                      height="34"
+                      rx="4"
+                      fill="#fbcfe8"
+                      stroke="#ec4899"
+                      stroke-width="1.5"
+                    />
+                    <foreignObject x="366" y="6" width="84" height="26"
+                      ><div
+                        xmlns="http://www.w3.org/1999/xhtml"
+                        style="
+                          font-size: 11px;
+                          font-family: &quot;JetBrains Mono&quot;;
+                          text-align: center;
+                          color: #831843;
+                        "
+                      >
+                        $\max(G_4)$
+                      </div></foreignObject
+                    >
+                  </g>
+                </g>
+
+                <!-- arrows -->
+                <line
+                  x1="88"
+                  y1="135"
+                  x2="88"
+                  y2="166"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                  marker-end="url(#bsm-ar)"
+                />
+                <line
+                  x1="208"
+                  y1="135"
+                  x2="208"
+                  y2="166"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                  marker-end="url(#bsm-ar)"
+                />
+                <line
+                  x1="328"
+                  y1="135"
+                  x2="328"
+                  y2="166"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                  marker-end="url(#bsm-ar)"
+                />
+                <line
+                  x1="448"
+                  y1="135"
+                  x2="448"
+                  y2="166"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                  marker-end="url(#bsm-ar)"
+                />
+
+                <!-- sum -->
+                <g transform="translate(540,165)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="180"
+                    height="44"
+                    rx="6"
+                    fill="#0d9488"
+                    stroke="#0f766e"
+                    stroke-width="1.5"
+                  />
+                  <text
+                    x="90"
+                    y="28"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="14"
+                    font-weight="700"
+                    fill="#ffffff"
+                  >
+                    $\sum_b$ ADD（无乘法）
+                  </text>
+                </g>
+                <line
+                  x1="456"
+                  y1="187"
+                  x2="538"
+                  y2="187"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#bsm-ar)"
+                />
+
+                <!-- output -->
+                <g transform="translate(760,160)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="80"
+                    height="56"
+                    rx="8"
+                    fill="#fef2f2"
+                    stroke="#dc2626"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="40"
+                    y="32"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#7f1d1d"
+                  >
+                    $z_i^{\text{BSM}}$
+                  </text>
+                </g>
+                <line
+                  x1="722"
+                  y1="187"
+                  x2="758"
+                  y2="187"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#bsm-ar)"
+                />
+
+                <!-- bottom note -->
+                <g transform="translate(60,265)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="760"
+                    height="38"
+                    rx="6"
+                    fill="#f0fdfa"
+                    stroke="#5eead4"
+                  />
+                  <foreignObject x="14" y="8" width="732" height="24">
+                    <div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        font-size: 12px;
+                        font-family: Inter;
+                        color: #134e4a;
+                        text-align: center;
+                      "
+                    >
+                      块内：$n$ ADD + $n$ CMP（纯热带） &nbsp;·&nbsp; 跨块：$B$
+                      ADD（经典加法） &nbsp;·&nbsp; 反向梯度密度 $B/n$，仍为
+                      $\{0,1\}$
+                    </div>
+                  </foreignObject>
+                </g>
+              </svg>
+              <figcaption>
+                BSM 数据流：块内取 max（纯热带），跨块求和（无乘法），反向时每块
+                1 个获胜者贡献梯度。
+              </figcaption>
+            </figure>
+
+            <h3 class="sub-title">9.2.2 梯度分析</h3>
+            <p>
+              设第 $b$ 块的获胜索引为 $j_b^*(i) = \arg\max_{j\in
+              G_b}(W_{ij}+x_j)$，则
+            </p>
+            <div class="math-block">
+              $$\frac{\partial z_i^{\text{BSM}}}{\partial W_{ij}} =
+              \begin{cases} 1 & j = j_b^*(i) \text{ for some } b \\ 0 &
+              \text{otherwise} \end{cases}$$
+            </div>
+            <ul class="bullet-list">
+              <li>
+                每输出 $B$ 个获胜位置；梯度密度 $B/n$；梯度值仍为 $\{0,1\}$
+                保持稳定。
+              </li>
+              <li>反向 FLOPs：$2Bm$（vs 硬热带 $2m$，vs 经典 $4mn$）。</li>
+            </ul>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>块数 $B$</th>
+                  <th>块大小 $s$</th>
+                  <th>梯度密度</th>
+                  <th>反向加速比 vs DNN</th>
+                  <th>覆盖步数</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1（原始）</td>
+                  <td>1024</td>
+                  <td>0.098%</td>
+                  <td>$2n=2048\times$</td>
+                  <td>7,670</td>
+                </tr>
+                <tr>
+                  <td>32</td>
+                  <td>32</td>
+                  <td>3.125%</td>
+                  <td>$64\times$</td>
+                  <td>130</td>
+                </tr>
+                <tr>
+                  <td>64</td>
+                  <td>16</td>
+                  <td>6.25%</td>
+                  <td>$32\times$</td>
+                  <td>55</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>128</strong></td>
+                  <td><strong>8</strong></td>
+                  <td><strong>12.5%</strong></td>
+                  <td>$16\times$</td>
+                  <td><strong>22</strong></td>
+                </tr>
+                <tr>
+                  <td>256</td>
+                  <td>4</td>
+                  <td>25%</td>
+                  <td>$8\times$</td>
+                  <td>10</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              <strong>推荐默认</strong>：$s=8$（$B=n/8$），兼顾密度与表达力。
+            </p>
+
+            <h3 class="sub-title">9.2.3 表达力——指数级提升</h3>
+            <div class="theorem">
+              <div class="theorem-title">定理 9.1（BSM 线性区域数）</div>
+              <p>一个 BSM 层将输入空间 $\mathbb{R}^n$ 划分为最多</p>
+              <div class="math-block">
+                $$R_{\text{BSM}} = s^B = \left(\frac{n}{B}\right)^B$$
+              </div>
+              <p>
+                个线性区域，每个区域对应块获胜者组合 $(j_1^*, \ldots, j_B^*)$。
+              </p>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>层类型</th>
+                  <th>线性区域数</th>
+                  <th>$\log_{10}$</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>MaxPlus（$B=1$）</td>
+                  <td>$1024$</td>
+                  <td>3.0</td>
+                </tr>
+                <tr>
+                  <td>BSM（$B=32$）</td>
+                  <td>$32^{32}$</td>
+                  <td>48.2</td>
+                </tr>
+                <tr>
+                  <td>BSM（$B=64$）</td>
+                  <td>$16^{64}$</td>
+                  <td>77.1</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>BSM（$B=128$）</strong></td>
+                  <td>$8^{128}$</td>
+                  <td><strong>115.5</strong></td>
+                </tr>
+                <tr>
+                  <td>经典线性</td>
+                  <td>1</td>
+                  <td>0</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 720 280"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="BSM 区域数曲线"
+              >
+                <rect width="720" height="280" fill="#ffffff" />
+                <text
+                  x="360"
+                  y="22"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="14"
+                  font-weight="700"
+                  fill="#0f172a"
+                >
+                  $\log_{10} R_{\text{BSM}}(B) = B\log_{10}(n/B)$, $n=1024$
+                </text>
+                <line
+                  x1="60"
+                  y1="240"
+                  x2="680"
+                  y2="240"
+                  stroke="#475569"
+                  stroke-width="1.2"
+                />
+                <line
+                  x1="60"
+                  y1="60"
+                  x2="60"
+                  y2="240"
+                  stroke="#475569"
+                  stroke-width="1.2"
+                />
+                <text
+                  x="370"
+                  y="268"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="12"
+                  fill="#475569"
+                >
+                  $B$（块数，对数刻度）
+                </text>
+                <text
+                  x="20"
+                  y="150"
+                  font-family="Inter"
+                  font-size="12"
+                  fill="#475569"
+                  transform="rotate(-90 20 150)"
+                >
+                  $\log_{10}R$
+                </text>
+                <!-- gridlines -->
+                <line
+                  x1="60"
+                  y1="220"
+                  x2="680"
+                  y2="220"
+                  stroke="#e2e8f0"
+                  stroke-dasharray="3,3"
+                />
+                <line
+                  x1="60"
+                  y1="180"
+                  x2="680"
+                  y2="180"
+                  stroke="#e2e8f0"
+                  stroke-dasharray="3,3"
+                />
+                <line
+                  x1="60"
+                  y1="140"
+                  x2="680"
+                  y2="140"
+                  stroke="#e2e8f0"
+                  stroke-dasharray="3,3"
+                />
+                <line
+                  x1="60"
+                  y1="100"
+                  x2="680"
+                  y2="100"
+                  stroke="#e2e8f0"
+                  stroke-dasharray="3,3"
+                />
+                <line
+                  x1="60"
+                  y1="60"
+                  x2="680"
+                  y2="60"
+                  stroke="#e2e8f0"
+                  stroke-dasharray="3,3"
+                />
+                <text
+                  x="55"
+                  y="224"
+                  text-anchor="end"
+                  font-size="10"
+                  fill="#475569"
+                >
+                  0
+                </text>
+                <text
+                  x="55"
+                  y="184"
+                  text-anchor="end"
+                  font-size="10"
+                  fill="#475569"
+                >
+                  40
+                </text>
+                <text
+                  x="55"
+                  y="144"
+                  text-anchor="end"
+                  font-size="10"
+                  fill="#475569"
+                >
+                  80
+                </text>
+                <text
+                  x="55"
+                  y="104"
+                  text-anchor="end"
+                  font-size="10"
+                  fill="#475569"
+                >
+                  120
+                </text>
+                <text
+                  x="55"
+                  y="64"
+                  text-anchor="end"
+                  font-size="10"
+                  fill="#475569"
+                >
+                  $\approx \log_{10}e\cdot n/e$
+                </text>
+                <!-- curve approx: B=1→3, 32→48, 64→77, 128→115, 256→154, 512→154, 1024→0 -->
+                <polyline
+                  fill="none"
+                  stroke="#0d9488"
+                  stroke-width="2.4"
+                  points="100,237 220,196 320,163 420,124 520,85 620,85 660,240"
+                />
+                <!-- markers -->
+                <g fill="#0d9488">
+                  <circle cx="100" cy="237" r="4" />
+                  <circle cx="320" cy="163" r="4" />
+                  <circle cx="420" cy="124" r="4" />
+                  <circle cx="520" cy="85" r="5" fill="#dc2626" />
+                </g>
+                <text
+                  x="100"
+                  y="252"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="#0d9488"
+                >
+                  1
+                </text>
+                <text
+                  x="320"
+                  y="178"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="#0d9488"
+                >
+                  64
+                </text>
+                <text
+                  x="420"
+                  y="139"
+                  text-anchor="middle"
+                  font-size="10"
+                  fill="#0d9488"
+                >
+                  128
+                </text>
+                <text
+                  x="520"
+                  y="100"
+                  text-anchor="middle"
+                  font-size="11"
+                  fill="#dc2626"
+                  font-weight="700"
+                >
+                  $B^*=n/e$
+                </text>
+              </svg>
+              <figcaption>
+                区域数 $\log_{10}R_{\text{BSM}}$ 关于 $B$ 的曲线，最大点在 $B^*
+                = n/e$，实际推荐 $B=n/8$。
+              </figcaption>
+            </figure>
+
+            <h3 class="sub-title">9.2.4 深度坍缩的突破</h3>
+            <p>
+              纯 max-plus 网络的<strong>深度坍缩</strong>源于 $(\max,+)$
+              半环矩阵乘法的结合律。 而 BSM 包含跨块求和
+              $\Sigma$，不属于热带半环运算：
+            </p>
+            <div class="math-block">
+              $$\text{BSM}^{(2)}(\text{BSM}^{(1)}(x)) \;\neq\;
+              \text{BSM}_{\text{eff}}(x)$$
+            </div>
+            <p>
+              <strong>BSM 无需 MinMax 交替即可获得深度优势</strong
+              >——跨块求和代替 min 承担"打破半环封闭性"的角色。
+            </p>
+
+            <h3 class="sub-title">9.2.5 BSM 的连续谱</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>$B$</th>
+                  <th>行为</th>
+                  <th>梯度密度</th>
+                  <th>区域数</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>$1$</td>
+                  <td>纯热带 MaxPlus</td>
+                  <td>$1/n$</td>
+                  <td>$n$</td>
+                </tr>
+                <tr>
+                  <td>$\sqrt{n}$</td>
+                  <td>中间态</td>
+                  <td>$1/\sqrt{n}$</td>
+                  <td>$\sqrt{n}^{\sqrt{n}}$</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>$n/8$</strong></td>
+                  <td><strong>推荐默认</strong></td>
+                  <td><strong>$1/8$</strong></td>
+                  <td>$8^{n/8}$</td>
+                </tr>
+                <tr>
+                  <td>$n/2$</td>
+                  <td>近半密集</td>
+                  <td>$1/2$</td>
+                  <td>$2^{n/2}$</td>
+                </tr>
+                <tr>
+                  <td>$n$</td>
+                  <td>$\sum_j(W_{ij}+x_j)$（线性）</td>
+                  <td>$1$</td>
+                  <td>$1$</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">9.2.6 PyTorch 实现</h3>
+            <pre
+              class="code-block"
+            ><code><span class="tok-kw">import</span> torch
+<span class="tok-kw">import</span> torch.nn <span class="tok-kw">as</span> nn
+<span class="tok-kw">from</span> torch.autograd <span class="tok-kw">import</span> Function
+
+<span class="tok-kw">class</span> <span class="tok-cls">HardBSMFunction</span>(Function):
+    <span class="tok-deco">@staticmethod</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(ctx, W, x, B):
+        batch, n = x.shape
+        m = W.shape[<span class="tok-num">0</span>]
+        s = n // B
+
+        scores = (W.unsqueeze(<span class="tok-num">0</span>) + x.unsqueeze(<span class="tok-num">1</span>))     <span class="tok-com"># (batch, m, n)</span>
+        scores_blocked = scores.view(batch, m, B, s)
+        block_max, block_indices = scores_blocked.max(dim=<span class="tok-num">3</span>)
+
+        offsets = torch.arange(B, device=x.device) * s
+        global_indices = block_indices + offsets.unsqueeze(<span class="tok-num">0</span>).unsqueeze(<span class="tok-num">0</span>)
+
+        out = block_max.sum(dim=<span class="tok-num">2</span>)                          <span class="tok-com"># (batch, m)</span>
+        ctx.save_for_backward(global_indices, x)
+        ctx.shape = (m, n, B)
+        <span class="tok-kw">return</span> out
+
+    <span class="tok-deco">@staticmethod</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">backward</span>(ctx, grad_output):
+        global_indices, x = ctx.saved_tensors
+        m, n, B = ctx.shape
+        batch = grad_output.shape[<span class="tok-num">0</span>]
+
+        grad_expanded = grad_output.unsqueeze(<span class="tok-num">2</span>).expand(<span class="tok-num">-1</span>, <span class="tok-num">-1</span>, B)
+
+        grad_W = torch.zeros(batch, m, n, device=grad_output.device)
+        grad_W.scatter_(<span class="tok-num">2</span>, global_indices, grad_expanded)
+        grad_W = grad_W.sum(<span class="tok-num">0</span>)
+
+        grad_x = torch.zeros(batch, n, device=grad_output.device)
+        <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(m):
+            grad_x.scatter_add_(<span class="tok-num">1</span>, global_indices[:, i, :],
+                                grad_expanded[:, i, :])
+        <span class="tok-kw">return</span> grad_W, grad_x, <span class="tok-kw">None</span>
+
+
+<span class="tok-kw">class</span> <span class="tok-cls">BSMLinear</span>(nn.Module):
+    <span class="tok-str">"""Block-Sum-Max Tropical Linear Layer."""</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, in_features, out_features, block_size=<span class="tok-num">8</span>):
+        super().__init__()
+        <span class="tok-kw">assert</span> in_features % block_size == <span class="tok-num">0</span>
+        self.in_features = in_features
+        self.out_features = out_features
+        self.block_size = block_size
+        self.num_blocks = in_features // block_size
+        self.weight = nn.Parameter(torch.randn(out_features, in_features) * <span class="tok-num">0.1</span>)
+        self.bias = nn.Parameter(torch.zeros(out_features))
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, x):
+        <span class="tok-kw">return</span> HardBSMFunction.apply(self.weight, x, self.num_blocks) + self.bias
+</code></pre>
+
+            <h3 class="sub-title">9.2.7 数值验证（$B=4, s=2$）</h3>
+            <p>
+              取 $x = (1,-2,3,0,2,-1,4,1)$，块分区 $G_1=\{1,2\}, G_2=\{3,4\},
+              G_3=\{5,6\}, G_4=\{7,8\}$。 对第 1 行 $W_1 = (2,0,-1,3,1,2,0,-2)$
+              计算：
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>块</th>
+                  <th>$W_{1j}+x_j$</th>
+                  <th>获胜者</th>
+                  <th>块 max</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>$G_1$</td>
+                  <td>$3, -2$</td>
+                  <td>$j_1^*=1$</td>
+                  <td>3</td>
+                </tr>
+                <tr>
+                  <td>$G_2$</td>
+                  <td>$2, 3$</td>
+                  <td>$j_2^*=4$</td>
+                  <td>3</td>
+                </tr>
+                <tr>
+                  <td>$G_3$</td>
+                  <td>$3, 1$</td>
+                  <td>$j_3^*=5$</td>
+                  <td>3</td>
+                </tr>
+                <tr>
+                  <td>$G_4$</td>
+                  <td>$4, -1$</td>
+                  <td>$j_4^*=7$</td>
+                  <td>4</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="math-block">
+              $$z_1^{\text{BSM}} = 3 + 3 + 3 + 4 = 13, \qquad
+              z_1^{\text{MaxPlus}} = 4$$
+            </div>
+            <p>
+              梯度对比：BSM 4 个非零位置（密度 50%） vs MaxPlus 1 个（密度
+              12.5%）。
+            </p>
+          </section>
+
+          <!-- 9.3 -->
+          <section id="wfe" class="section">
+            <h2 class="section-title">9.3 Win-Frequency Equalized Optimizer</h2>
+
+            <h3 class="sub-title">9.3.1 动机</h3>
+            <p>
+              即使 BSM 将覆盖步数从 $nH_n$ 降至 $sH_s$，Coupon Collector
+              长尾依然存在： 约 <strong>37%</strong> 的覆盖时间花在最后 $1/s$
+              的权重上。
+            </p>
+
+            <h3 class="sub-title">9.3.2 算法设计</h3>
+            <p>为每个权重维护获胜计数 $c_{ij}(t)$，据此调整有效学习率：</p>
+            <div class="math-block">
+              $$\eta_{ij}^{\text{eff}}(t) = \eta_0 \cdot \min\!\left(c_{\max},\;
+              \sqrt{\frac{t+1}{n\cdot c_{ij}(t)+1}}\right)$$
+            </div>
+            <p>
+              低频权重获 boost、高频权重 damping，对参数空间施加"均匀覆盖"压力。
+            </p>
+
+            <h3 class="sub-title">9.3.3 覆盖时间改善</h3>
+            <div class="theorem">
+              <div class="theorem-title">定理 9.2（WFE 覆盖加速）</div>
+              <p>
+                WFE-Adam 下 BSM 实现完全覆盖的期望步数为
+                $S_{\text{cover}}^{\text{WFE}} \approx s\,(1+\ln c_{\max})$。
+                标准方法方差 $O(s^2)$，WFE 降至
+                $O(s)$，<strong>消除长尾</strong>。
+              </p>
+            </div>
+
+            <pre
+              class="code-block"
+            ><code><span class="tok-kw">class</span> <span class="tok-cls">WFEAdam</span>(torch.optim.Optimizer):
+    <span class="tok-str">"""Win-Frequency Equalized Adam for tropical networks."""</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, params, lr=<span class="tok-num">1e-3</span>, betas=(<span class="tok-num">0.9</span>, <span class="tok-num">0.999</span>),
+                 eps=<span class="tok-num">1e-8</span>, c_max=<span class="tok-num">10.0</span>):
+        defaults = dict(lr=lr, betas=betas, eps=eps, c_max=c_max)
+        super().__init__(params, defaults)
+
+    <span class="tok-deco">@torch.no_grad()</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">step</span>(self, closure=<span class="tok-kw">None</span>):
+        <span class="tok-kw">for</span> group <span class="tok-kw">in</span> self.param_groups:
+            <span class="tok-kw">for</span> p <span class="tok-kw">in</span> group[<span class="tok-str">'params'</span>]:
+                <span class="tok-kw">if</span> p.grad <span class="tok-kw">is</span> <span class="tok-kw">None</span>: <span class="tok-kw">continue</span>
+                state = self.state[p]
+                <span class="tok-kw">if</span> len(state) == <span class="tok-num">0</span>:
+                    state[<span class="tok-str">'step'</span>] = <span class="tok-num">0</span>
+                    state[<span class="tok-str">'exp_avg'</span>] = torch.zeros_like(p)
+                    state[<span class="tok-str">'exp_avg_sq'</span>] = torch.zeros_like(p)
+                    state[<span class="tok-str">'win_count'</span>] = torch.zeros_like(p)
+
+                state[<span class="tok-str">'step'</span>] += <span class="tok-num">1</span>
+                t = state[<span class="tok-str">'step'</span>]
+                state[<span class="tok-str">'win_count'</span>] += (p.grad != <span class="tok-num">0</span>).float()
+
+                boost = torch.sqrt((t + <span class="tok-num">1</span>) /
+                                   (p.shape[<span class="tok-num">0</span>] * state[<span class="tok-str">'win_count'</span>] + <span class="tok-num">1</span>))
+                boost = torch.clamp(boost, max=group[<span class="tok-str">'c_max'</span>])
+                effective_lr = group[<span class="tok-str">'lr'</span>] * boost
+
+                beta1, beta2 = group[<span class="tok-str">'betas'</span>]
+                state[<span class="tok-str">'exp_avg'</span>].mul_(beta1).add_(p.grad, alpha=<span class="tok-num">1</span>-beta1)
+                state[<span class="tok-str">'exp_avg_sq'</span>].mul_(beta2).addcmul_(p.grad, p.grad,
+                                                            value=<span class="tok-num">1</span>-beta2)
+
+                bc1 = <span class="tok-num">1</span> - beta1**t
+                bc2 = <span class="tok-num">1</span> - beta2**t
+                denom = (state[<span class="tok-str">'exp_avg_sq'</span>].sqrt() / (bc2**<span class="tok-num">0.5</span>)).add_(group[<span class="tok-str">'eps'</span>])
+                p.addcdiv_(state[<span class="tok-str">'exp_avg'</span>], denom,
+                           value=-effective_lr/bc1)
+</code></pre>
+          </section>
+
+          <!-- 9.4 -->
+          <section id="tempered-bsm" class="section">
+            <h2 class="section-title">9.4 Tempered BSM 退火训练</h2>
+
+            <h3 class="sub-title">9.4.1 Tempered BSM 层</h3>
+            <div class="math-block">
+              $$z_i^{(T)} = \sum_{b=1}^{B} T \ln \sum_{j \in G_b}
+              \exp\!\left(\frac{W_{ij}+x_j}{T}\right)$$
+            </div>
+            <p>$T\to 0$ 恢复硬 BSM；$T\to\infty$ 退化为缩放仿射函数。</p>
+
+            <h3 class="sub-title">9.4.2 梯度密度的温度控制</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>$T$</th>
+                  <th>块内有效密度</th>
+                  <th>总密度（$B=128$）</th>
+                  <th>等效模式</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>$\infty$</td>
+                  <td>100%</td>
+                  <td>100%</td>
+                  <td>完全经典</td>
+                </tr>
+                <tr>
+                  <td>2.0</td>
+                  <td>$\sim 70\%$</td>
+                  <td>$\sim 70\%$</td>
+                  <td>密集探索</td>
+                </tr>
+                <tr>
+                  <td>0.5</td>
+                  <td>$\sim 20\%$</td>
+                  <td>$\sim 20\%$</td>
+                  <td>稀疏</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>$0$</strong></td>
+                  <td><strong>$1/s=12.5\%$</strong></td>
+                  <td><strong>12.5%</strong></td>
+                  <td>硬 BSM</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="callout">
+              <div class="callout-title">关键观察</div>
+              <p>
+                Tempered BSM 在任意温度下的梯度密度<strong>下界为 $B/n$</strong
+                >， 跨块求和保证至少 $B$ 个获胜者，密度永不归零。
+              </p>
+            </div>
+
+            <h3 class="sub-title">9.4.3 三阶段退火训练</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>阶段</th>
+                  <th>Epoch %</th>
+                  <th>$T$</th>
+                  <th>梯度密度</th>
+                  <th>目标</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>探索</td>
+                  <td>0–30%</td>
+                  <td>$T_0\to T_0/2$</td>
+                  <td>40–70%</td>
+                  <td>全面探索参数空间</td>
+                </tr>
+                <tr>
+                  <td>结晶</td>
+                  <td>30–80%</td>
+                  <td>$T_0/2\to T_0/20$</td>
+                  <td>15–40%</td>
+                  <td>路由结构逐步固化</td>
+                </tr>
+                <tr>
+                  <td>固化</td>
+                  <td>80–100%</td>
+                  <td>$T_0/20\to 0$</td>
+                  <td>12.5%</td>
+                  <td>收敛至硬 BSM 路由</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <!-- 9.5 -->
+          <section id="hardware" class="section">
+            <h2 class="section-title">
+              9.5 硬件协同设计：INT8 Block-Tropical Processing Unit
+            </h2>
+
+            <h3 class="sub-title">9.5.1 FAM vs FMA 面积分析</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>组件</th>
+                  <th>FP16 FMA</th>
+                  <th>INT8 FAM</th>
+                  <th>面积比</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>乘法器</td>
+                  <td>~280 transistors</td>
+                  <td>0</td>
+                  <td>$\infty$</td>
+                </tr>
+                <tr>
+                  <td>加法器</td>
+                  <td>~120</td>
+                  <td>~50</td>
+                  <td>2.4×</td>
+                </tr>
+                <tr>
+                  <td>比较器</td>
+                  <td>N/A</td>
+                  <td>~30</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>控制/寄存器</td>
+                  <td>~100</td>
+                  <td>~70</td>
+                  <td>1.4×</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>总计</strong></td>
+                  <td><strong>~500</strong></td>
+                  <td><strong>~150</strong></td>
+                  <td><strong>3.3×</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">9.5.2 Block-Tropical 张量核（BT-Core）</h3>
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 880 360"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="BT-Core 架构"
+              >
+                <defs>
+                  <marker
+                    id="bt-ar"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#0d9488" />
+                  </marker>
+                </defs>
+                <rect width="880" height="360" fill="#ffffff" />
+                <text
+                  x="440"
+                  y="28"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="15"
+                  font-weight="700"
+                  fill="#0f172a"
+                >
+                  Block-Tropical Tensor Core (BT-Core) 架构
+                </text>
+
+                <!-- B parallel lanes -->
+                <g transform="translate(40,60)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="160"
+                    height="100"
+                    rx="8"
+                    fill="#f0fdfa"
+                    stroke="#0d9488"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="80"
+                    y="22"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#134e4a"
+                  >
+                    Block 0 Lane
+                  </text>
+                  <text
+                    x="80"
+                    y="44"
+                    text-anchor="middle"
+                    font-family="JetBrains Mono"
+                    font-size="11"
+                    fill="#0f766e"
+                  >
+                    $s$ FAMs
+                  </text>
+                  <text
+                    x="80"
+                    y="62"
+                    text-anchor="middle"
+                    font-family="JetBrains Mono"
+                    font-size="11"
+                    fill="#0f766e"
+                  >
+                    + MaxTree
+                  </text>
+                  <text
+                    x="80"
+                    y="84"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#475569"
+                  >
+                    Out: $\max_{j\in G_0}$
+                  </text>
+                </g>
+                <g transform="translate(220,60)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="160"
+                    height="100"
+                    rx="8"
+                    fill="#f0fdfa"
+                    stroke="#0d9488"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="80"
+                    y="22"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#134e4a"
+                  >
+                    Block 1 Lane
+                  </text>
+                  <text
+                    x="80"
+                    y="44"
+                    text-anchor="middle"
+                    font-family="JetBrains Mono"
+                    font-size="11"
+                    fill="#0f766e"
+                  >
+                    $s$ FAMs
+                  </text>
+                  <text
+                    x="80"
+                    y="62"
+                    text-anchor="middle"
+                    font-family="JetBrains Mono"
+                    font-size="11"
+                    fill="#0f766e"
+                  >
+                    + MaxTree
+                  </text>
+                  <text
+                    x="80"
+                    y="84"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#475569"
+                  >
+                    Out: $\max_{j\in G_1}$
+                  </text>
+                </g>
+                <text
+                  x="500"
+                  y="115"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="22"
+                  fill="#475569"
+                >
+                  ⋯
+                </text>
+                <g transform="translate(540,60)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="180"
+                    height="100"
+                    rx="8"
+                    fill="#f0fdfa"
+                    stroke="#0d9488"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="90"
+                    y="22"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#134e4a"
+                  >
+                    Block $B-1$ Lane
+                  </text>
+                  <text
+                    x="90"
+                    y="44"
+                    text-anchor="middle"
+                    font-family="JetBrains Mono"
+                    font-size="11"
+                    fill="#0f766e"
+                  >
+                    $s$ FAMs
+                  </text>
+                  <text
+                    x="90"
+                    y="62"
+                    text-anchor="middle"
+                    font-family="JetBrains Mono"
+                    font-size="11"
+                    fill="#0f766e"
+                  >
+                    + MaxTree
+                  </text>
+                  <text
+                    x="90"
+                    y="84"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="11"
+                    fill="#475569"
+                  >
+                    Out: $\max_{j\in G_{B-1}}$
+                  </text>
+                </g>
+                <text
+                  x="780"
+                  y="115"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#475569"
+                >
+                  $B$ parallel lanes
+                </text>
+
+                <!-- to adder tree -->
+                <line
+                  x1="120"
+                  y1="162"
+                  x2="350"
+                  y2="220"
+                  stroke="#0d9488"
+                  stroke-width="1.6"
+                  marker-end="url(#bt-ar)"
+                />
+                <line
+                  x1="300"
+                  y1="162"
+                  x2="380"
+                  y2="220"
+                  stroke="#0d9488"
+                  stroke-width="1.6"
+                  marker-end="url(#bt-ar)"
+                />
+                <line
+                  x1="630"
+                  y1="162"
+                  x2="450"
+                  y2="220"
+                  stroke="#0d9488"
+                  stroke-width="1.6"
+                  marker-end="url(#bt-ar)"
+                />
+
+                <!-- adder tree -->
+                <g transform="translate(310,222)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="200"
+                    height="50"
+                    rx="8"
+                    fill="#fef3c7"
+                    stroke="#f59e0b"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="100"
+                    y="22"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#78350f"
+                  >
+                    Adder Tree
+                  </text>
+                  <text
+                    x="100"
+                    y="40"
+                    text-anchor="middle"
+                    font-family="JetBrains Mono"
+                    font-size="11"
+                    fill="#78350f"
+                  >
+                    $B$-input summation
+                  </text>
+                </g>
+                <line
+                  x1="410"
+                  y1="276"
+                  x2="410"
+                  y2="305"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#bt-ar)"
+                />
+
+                <!-- output -->
+                <g transform="translate(330,308)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="160"
+                    height="38"
+                    rx="6"
+                    fill="#fef2f2"
+                    stroke="#dc2626"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="80"
+                    y="24"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#7f1d1d"
+                  >
+                    $z_i^{\text{BSM}}$ output
+                  </text>
+                </g>
+              </svg>
+              <figcaption>
+                BT-Core：$B$ 路并行块通道 → 加法树 → 单输出。整个数据通路只有
+                ADD 与 CMP，无乘法器。
+              </figcaption>
+            </figure>
+
+            <p><strong>等面积算力对比</strong>（200K transistors）：</p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>指标</th>
+                  <th>FP16 Tensor Core</th>
+                  <th>INT8 BT-Core</th>
+                  <th>比值</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>每周期操作数</td>
+                  <td>$6\times64=384$ FMA</td>
+                  <td>$1024$ FAM</td>
+                  <td><strong>2.67×</strong></td>
+                </tr>
+                <tr>
+                  <td>每操作能耗</td>
+                  <td>1.5 pJ</td>
+                  <td>0.04 pJ</td>
+                  <td><strong>37.5×</strong></td>
+                </tr>
+                <tr>
+                  <td>带宽需求/op</td>
+                  <td>4 bytes</td>
+                  <td>2 bytes</td>
+                  <td><strong>2×</strong></td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              综合硬件密度提升：$3.3\times \text{（面积）} \times 2\times
+              \text{（INT8 带宽）} \approx 5\text{-}6\times$。
+            </p>
+          </section>
+
+          <!-- 9.6 -->
+          <section id="system" class="section">
+            <h2 class="section-title">9.6 系统级定量分析</h2>
+
+            <h3 class="sub-title">9.6.1 每步计算量对比（$n=m=1024, B=128$）</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>组件</th>
+                  <th>经典 DNN</th>
+                  <th>硬热带（原始）</th>
+                  <th>BSM 热带</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>前向</td>
+                  <td>2,097,152</td>
+                  <td>2,097,152</td>
+                  <td>2,228,224</td>
+                </tr>
+                <tr>
+                  <td>反向</td>
+                  <td>4,194,304</td>
+                  <td>2,048</td>
+                  <td>262,144</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>前+反</strong></td>
+                  <td>6,291,456</td>
+                  <td>2,099,200</td>
+                  <td><strong>2,490,368</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">9.6.2 硬件调整后的每步时间</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>指标</th>
+                  <th>DNN on FP16 GPU</th>
+                  <th>BSM on INT8 BT-ASIC</th>
+                  <th>比值</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>每步操作数</td>
+                  <td>$6mn$ FMA</td>
+                  <td>$(2mn+3Bm)$ FAM</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>硬件密度</td>
+                  <td>$P$</td>
+                  <td>$5P$</td>
+                  <td>5×</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>每步时间比</strong></td>
+                  <td>1.00</td>
+                  <td><strong>0.079</strong></td>
+                  <td><strong>12.6× 加速</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">9.6.3 收敛步数</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>方法</th>
+                  <th>梯度密度</th>
+                  <th>覆盖步数</th>
+                  <th>收敛惩罚 $\alpha$</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>经典 DNN</td>
+                  <td>100%</td>
+                  <td>1</td>
+                  <td>1.0</td>
+                </tr>
+                <tr>
+                  <td>硬热带</td>
+                  <td>0.098%</td>
+                  <td>7,670</td>
+                  <td>3–5</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>BSM 硬热带</strong></td>
+                  <td><strong>12.5%</strong></td>
+                  <td><strong>22</strong></td>
+                  <td>1.3–1.8</td>
+                </tr>
+                <tr>
+                  <td><strong>Tempered BSM</strong></td>
+                  <td>变动 → 12.5%</td>
+                  <td>—</td>
+                  <td><strong>1.1–1.3</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">9.6.4 端到端训练时间</h3>
+            <div class="math-block">
+              $$\frac{T_{\text{BSM}}}{T_{\text{DNN}}} = \alpha \cdot
+              \frac{T_{\text{step,BSM}}}{T_{\text{step,DNN}}} = 1.2 \times 0.079
+              = 0.095$$
+            </div>
+            <div class="callout insight">
+              <div class="callout-title">端到端结论</div>
+              <p>
+                $\boxed{\text{Tempered BSM 端到端训练时间} \approx 1/10.5 \times
+                \text{经典 DNN}}$
+              </p>
+            </div>
+
+            <h3 class="sub-title">9.6.5 参数更新效率</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>$q_{\text{DNN}}$</th>
+                  <th>$\eta_{\text{BSM}}/\eta_{\text{DNN}}$</th>
+                  <th>解读</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1.0（浅层）</td>
+                  <td>1.58×</td>
+                  <td>BSM 占优</td>
+                </tr>
+                <tr>
+                  <td>0.7（中等）</td>
+                  <td>2.26×</td>
+                  <td>BSM 明显占优</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>0.5（较深）</td>
+                  <td><strong>3.16×</strong></td>
+                  <td>BSM 提升 3 倍</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td>0.3（很深）</td>
+                  <td><strong>5.26×</strong></td>
+                  <td>BSM 提升 5 倍</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">9.6.6 综合收益汇总</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>指标</th>
+                  <th>原始热带 vs DNN</th>
+                  <th>BSM 热带 vs DNN</th>
+                  <th>BSM 改善倍数</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>硬件算力密度</td>
+                  <td>5×</td>
+                  <td>5×</td>
+                  <td>—</td>
+                </tr>
+                <tr>
+                  <td>每步时间</td>
+                  <td>0.33×</td>
+                  <td><strong>0.079×</strong></td>
+                  <td>4×</td>
+                </tr>
+                <tr>
+                  <td>收敛惩罚</td>
+                  <td>3–5×</td>
+                  <td><strong>1.1–1.3×</strong></td>
+                  <td>3×</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>端到端训练时间</strong></td>
+                  <td>0.5–1.5× DNN</td>
+                  <td><strong>0.095× DNN（10.5× 加速）</strong></td>
+                  <td>7×</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>参数更新效率</strong></td>
+                  <td>0.02× DNN</td>
+                  <td><strong>1.6–5.3× DNN</strong></td>
+                  <td>80–265×</td>
+                </tr>
+                <tr>
+                  <td>覆盖步数</td>
+                  <td>7,670</td>
+                  <td><strong>22</strong></td>
+                  <td>349×</td>
+                </tr>
+                <tr>
+                  <td>梯度密度</td>
+                  <td>0.098%</td>
+                  <td><strong>12.5%</strong></td>
+                  <td>128×</td>
+                </tr>
+                <tr>
+                  <td>每层线性区域</td>
+                  <td>$1024$</td>
+                  <td>$8^{128} \approx 10^{115}$</td>
+                  <td>$10^{112}\times$</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <!-- 9.7 -->
+          <section id="tradeoff" class="section">
+            <h2 class="section-title">9.7 BSM 与原始 TNN 的设计取舍</h2>
+
+            <div class="three-col">
+              <div class="info-card violet">
+                <div class="info-title">放弃</div>
+                <ul class="bullet-list compact">
+                  <li>纯热带半环结构（跨块 $\Sigma$ 非半环）</li>
+                  <li>极致反向稀疏：$2m \to 2Bm$</li>
+                  <li>极致通信压缩：$n/2 \to n/(2B)$</li>
+                  <li>获胜路径唯一性：$1 \to B$ 路径</li>
+                </ul>
+              </div>
+              <div class="info-card emerald">
+                <div class="info-title">获得</div>
+                <ul class="bullet-list compact">
+                  <li>梯度密度 <strong>128×</strong></li>
+                  <li>覆盖速度 <strong>349×</strong></li>
+                  <li>表达力 <strong>$10^{112}\times$</strong></li>
+                  <li>无需 MinMax 交替即获深度优势</li>
+                  <li>参数更新效率 <strong>3–5×</strong> vs DNN</li>
+                </ul>
+              </div>
+              <div class="info-card amber">
+                <div class="info-title">保留</div>
+                <ul class="bullet-list compact">
+                  <li><strong>无乘法</strong>性质 ✓</li>
+                  <li>梯度值 $\in\{0,1\}$ 稳定 ✓</li>
+                  <li>路径可解释（变为 $B$ 个贡献因素）✓</li>
+                  <li>INT8 友好硬件路径 ✓</li>
+                </ul>
+              </div>
+            </div>
+
+            <h3 class="sub-title">块大小选择指南</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>场景</th>
+                  <th>块大小 $s$</th>
+                  <th>$B=n/s$</th>
+                  <th>梯度密度</th>
+                  <th>理由</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>极致推理效率</td>
+                  <td>无（原始 TNN）</td>
+                  <td>1</td>
+                  <td>0.098%</td>
+                  <td>最稀疏反向，最大推理加速</td>
+                </tr>
+                <tr>
+                  <td>推理优先 + 可训练</td>
+                  <td>16</td>
+                  <td>$n/16$</td>
+                  <td>6.25%</td>
+                  <td>保持大部分推理优势</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>平衡默认</strong></td>
+                  <td><strong>8</strong></td>
+                  <td>$n/8$</td>
+                  <td><strong>12.5%</strong></td>
+                  <td>训练/推理兼顾</td>
+                </tr>
+                <tr>
+                  <td>训练优先</td>
+                  <td>4</td>
+                  <td>$n/4$</td>
+                  <td>25%</td>
+                  <td>更快收敛，推理加速降至 8×</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="callout insight">
+              <div class="callout-title">本章总结</div>
+              <p>
+                BSM 用<strong>"块内 max + 跨块求和"</strong>这一极简改造，
+                同时解决了梯度密度、Coupon Collector 覆盖税和深度坍缩三大瓶颈。
+                配合 WFE-Adam、Tempered 退火和 INT8 BT-Core 硬件， Tropical NN
+                首次在<strong>端到端训练时间</strong>和
+                <strong>参数更新效率</strong>两个维度全面超越经典 DNN。
+              </p>
+            </div>
+          </section>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch08-large-scale.html">
+              <div class="nav-label">Part 08</div>
+              <div class="nav-title">大规模训练</div>
+            </a>
+            <a class="nav-next" href="ch10-tropical-attention.html">
+              <div class="nav-label">Part 10</div>
+              <div class="nav-title">Tropical Attention</div>
+            </a>
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

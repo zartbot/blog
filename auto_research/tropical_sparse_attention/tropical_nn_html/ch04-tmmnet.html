@@ -1,0 +1,832 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 04 · T-MMNet 架构 — Tropical NN</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html" class="active"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章目录</div>
+        <ul class="toc-list">
+          <li><a href="#sec-arch">4.1 架构总览</a></li>
+          <li><a href="#sec-tmmnet">4.2 TMMNet 主类</a></li>
+          <li><a href="#sec-init">4.3 路由均衡初始化</a></li>
+          <li><a href="#sec-regularizers">4.4 多样性 / Winning-Gap 正则</a></li>
+          <li><a href="#sec-temperature">4.5 温度调度器</a></li>
+          <li><a href="#sec-checklist">4.6 工程检查清单</a></li>
+        </ul>
+      </aside>
+
+      <main class="main">
+        <div class="content">
+          <header class="page-header">
+            <span class="eyebrow">PART 04 · 完整架构</span>
+            <h1>T-MMNet：可微 Tropical 神经网络</h1>
+            <p class="subtitle">
+              把前 3 章的理论组装成可训练的 PyTorch
+              模块。包含路由均衡初始化、多样性正则、winning-gap 正则、温度调度。
+            </p>
+          </header>
+
+          <h2 id="sec-arch">4.1 架构总览</h2>
+          <p>
+            T-MMNet（Tropical Max-Min Network）以 TropicalLinear
+            为基本单元，叠加 Tempered + Residual + Hybrid
+            STE，外加路由分析与正则。整体如下图：
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">T-MMNet 端到端数据流</div>
+            <svg viewBox="0 0 920 360" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker
+                  id="aR"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="#0d9488" />
+                </marker>
+              </defs>
+              <!-- input -->
+              <rect
+                x="20"
+                y="160"
+                width="100"
+                height="50"
+                rx="8"
+                fill="#fff"
+                stroke="#94a3b8"
+              />
+              <text
+                x="70"
+                y="190"
+                text-anchor="middle"
+                font-family="Inter"
+                font-weight="600"
+                font-size="13"
+              >
+                输入 x
+              </text>
+
+              <!-- L1 TropLinear -->
+              <g>
+                <rect
+                  x="160"
+                  y="40"
+                  width="160"
+                  height="280"
+                  rx="10"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="240"
+                  y="65"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#0d9488"
+                >
+                  Block 1
+                </text>
+                <foreignObject x="170" y="80" width="140" height="220">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="font-size: 12px; color: #134e4a; line-height: 1.7"
+                  >
+                    <div
+                      style="
+                        padding: 8px;
+                        background: #fff;
+                        border: 1px solid #ccfbf1;
+                        border-radius: 6px;
+                        margin-bottom: 6px;
+                        text-align: center;
+                      "
+                    >
+                      TropicalLinear<br /><span
+                        style="font-size: 11px; color: #0d9488"
+                        >mode=hybrid</span
+                      >
+                    </div>
+                    <div
+                      style="
+                        padding: 8px;
+                        background: #fff;
+                        border: 1px solid #ccfbf1;
+                        border-radius: 6px;
+                        margin-bottom: 6px;
+                        text-align: center;
+                      "
+                    >
+                      + residual α
+                    </div>
+                    <div
+                      style="
+                        padding: 8px;
+                        background: #fff;
+                        border: 1px solid #ccfbf1;
+                        border-radius: 6px;
+                        text-align: center;
+                      "
+                    >
+                      LayerNorm（可选）
+                    </div>
+                  </div>
+                </foreignObject>
+              </g>
+
+              <!-- L2 TropLinear -->
+              <g>
+                <rect
+                  x="360"
+                  y="40"
+                  width="160"
+                  height="280"
+                  rx="10"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="440"
+                  y="65"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#0d9488"
+                >
+                  Block 2 ... L
+                </text>
+                <foreignObject x="370" y="80" width="140" height="220">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="font-size: 12px; color: #134e4a; line-height: 1.7"
+                  >
+                    <div
+                      style="
+                        padding: 8px;
+                        background: #fff;
+                        border: 1px solid #ccfbf1;
+                        border-radius: 6px;
+                        margin-bottom: 6px;
+                        text-align: center;
+                      "
+                    >
+                      堆叠 Tropical Block<br /><span style="font-size: 11px"
+                        >温度共享 / 独立</span
+                      >
+                    </div>
+                    <div
+                      style="
+                        padding: 8px;
+                        background: #fff;
+                        border: 1px solid #ccfbf1;
+                        border-radius: 6px;
+                        text-align: center;
+                      "
+                    >
+                      Routing Logger<br /><span style="font-size: 11px"
+                        >winner 索引采集</span
+                      >
+                    </div>
+                  </div>
+                </foreignObject>
+              </g>
+
+              <!-- Head -->
+              <g>
+                <rect
+                  x="560"
+                  y="100"
+                  width="160"
+                  height="160"
+                  rx="10"
+                  fill="#faf5ff"
+                  stroke="#7c3aed"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="640"
+                  y="125"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#7c3aed"
+                >
+                  头部分
+                </text>
+                <foreignObject x="570" y="140" width="140" height="120">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="font-size: 12px; color: #581c87; line-height: 1.7"
+                  >
+                    <div
+                      style="
+                        padding: 8px;
+                        background: #fff;
+                        border: 1px solid #ddd6fe;
+                        border-radius: 6px;
+                        margin-bottom: 6px;
+                        text-align: center;
+                      "
+                    >
+                      MaxPlus head $p_+$
+                    </div>
+                    <div
+                      style="
+                        padding: 8px;
+                        background: #fff;
+                        border: 1px solid #ddd6fe;
+                        border-radius: 6px;
+                        text-align: center;
+                      "
+                    >
+                      MinPlus head $p_-$
+                    </div>
+                  </div>
+                </foreignObject>
+              </g>
+
+              <!-- output -->
+              <rect
+                x="760"
+                y="160"
+                width="140"
+                height="50"
+                rx="8"
+                fill="#0d9488"
+              />
+              <text
+                x="830"
+                y="190"
+                text-anchor="middle"
+                font-family="Inter"
+                font-weight="700"
+                font-size="13"
+                fill="#fff"
+              >
+                $y = p_+ - p_-$
+              </text>
+
+              <!-- arrows -->
+              <line
+                x1="120"
+                y1="185"
+                x2="160"
+                y2="185"
+                stroke="#0d9488"
+                stroke-width="2"
+                marker-end="url(#aR)"
+              />
+              <line
+                x1="320"
+                y1="185"
+                x2="360"
+                y2="185"
+                stroke="#0d9488"
+                stroke-width="2"
+                marker-end="url(#aR)"
+              />
+              <line
+                x1="520"
+                y1="185"
+                x2="560"
+                y2="185"
+                stroke="#0d9488"
+                stroke-width="2"
+                marker-end="url(#aR)"
+              />
+              <line
+                x1="720"
+                y1="185"
+                x2="760"
+                y2="185"
+                stroke="#0d9488"
+                stroke-width="2"
+                marker-end="url(#aR)"
+              />
+
+              <!-- regularizers below -->
+              <text
+                x="460"
+                y="350"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                温度调度器 · 路由多样性正则 · winning-gap 正则 · WFE-Adam 优化器
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              输入经 $L$ 个 Tropical Block，每个 Block 含 hybrid STE +
+              残差。最后 $p_+, p_-$ 双头作差，PLF 表达完备。
+            </div>
+          </div>
+
+          <h2 id="sec-tmmnet">4.2 TMMNet 主类</h2>
+          <pre><code><span class="tok-kw">class</span> <span class="tok-cls">TMMNet</span>(nn.Module):
+    <span class="tok-str">"""Tropical Max-Min Network: hybrid forward + dual-head output."""</span>
+
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, in_dim, hidden_dim, out_dim, depth=<span class="tok-num">4</span>,
+                 tau_init=<span class="tok-num">2.0</span>, alpha=<span class="tok-num">0.3</span>, use_residual=<span class="tok-kw">True</span>):
+        <span class="tok-kw">super</span>().__init__()
+        self.depth = depth
+        <span class="tok-com"># shared temperature (per layer optional)</span>
+        self.log_tau = nn.Parameter(torch.tensor(math.log(tau_init)))
+        <span class="tok-com"># trunk: L hybrid Tropical blocks</span>
+        dims = [in_dim] + [hidden_dim] * depth
+        self.blocks = nn.ModuleList([
+            TropicalLinear(dims[i], dims[i+<span class="tok-num">1</span>], mode=<span class="tok-str">"hybrid"</span>,
+                           residual=use_residual <span class="tok-kw">and</span> dims[i]==dims[i+<span class="tok-num">1</span>], alpha=alpha)
+            <span class="tok-kw">for</span> i <span class="tok-kw">in</span> <span class="tok-fn">range</span>(depth)
+        ])
+        <span class="tok-com"># dual heads: p_+ (MaxPlus) and p_- (MinPlus)</span>
+        self.head_pos = TropicalLinear(hidden_dim, out_dim, mode=<span class="tok-str">"maxplus"</span>)
+        self.head_neg = TropicalLinear(hidden_dim, out_dim, mode=<span class="tok-str">"minplus"</span>)
+        <span class="tok-com"># routing tracker</span>
+        self.route_log = []
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, x, log_routes=<span class="tok-kw">False</span>):
+        tau = self.log_tau.exp().clamp_min(<span class="tok-num">1e-3</span>)
+        h = x
+        <span class="tok-kw">for</span> block <span class="tok-kw">in</span> self.blocks:
+            block.tau = tau
+            h = block(h)
+            <span class="tok-kw">if</span> log_routes:
+                self.route_log.append(block.last_winner.detach())
+        p_plus  = self.head_pos(h)
+        p_minus = self.head_neg(h)
+        <span class="tok-kw">return</span> p_plus - p_minus
+</code></pre>
+
+          <h2 id="sec-init">4.3 route_balanced_init：路由均衡初始化</h2>
+          <p>
+            关键问题：如果初始权重让某条路径在所有样本上都成为
+            winner，则其他路径永远收不到 hard 梯度。<strong
+              >route_balanced_init</strong
+            >
+            通过随机扰动 + 平均化保证初始 winner 在 batch 上均匀分布：
+          </p>
+
+          <pre><code><span class="tok-kw">def</span> <span class="tok-fn">route_balanced_init</span>(model: TMMNet, x_sample, n_iters=<span class="tok-num">50</span>):
+    <span class="tok-str">"""Adjust initial weights so that on x_sample, each input neuron wins roughly 1/n_in batches."""</span>
+    <span class="tok-kw">with</span> torch.no_grad():
+        <span class="tok-kw">for</span> block <span class="tok-kw">in</span> model.blocks:
+            <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> <span class="tok-fn">range</span>(n_iters):
+                z = x_sample.unsqueeze(<span class="tok-num">1</span>) + block.W.unsqueeze(<span class="tok-num">0</span>)   <span class="tok-com"># [B, out, in]</span>
+                winners = z.argmax(dim=-<span class="tok-num">1</span>)                         <span class="tok-com"># [B, out]</span>
+                <span class="tok-com"># histogram per output</span>
+                hist = F.one_hot(winners, num_classes=block.W.size(-<span class="tok-num">1</span>)).<span class="tok-fn">float</span>().sum(<span class="tok-num">0</span>)  <span class="tok-com"># [out, in]</span>
+                <span class="tok-com"># subtract excess winning probability from over-represented inputs</span>
+                excess = hist - hist.mean(dim=-<span class="tok-num">1</span>, keepdim=<span class="tok-kw">True</span>)            <span class="tok-com"># [out, in]</span>
+                block.W -= <span class="tok-num">0.05</span> * excess / x_sample.size(<span class="tok-num">0</span>)
+            <span class="tok-com"># forward to next block</span>
+            x_sample = block(x_sample)
+</code></pre>
+
+          <div class="diagram">
+            <div class="diagram-title">route_balanced_init 直方图均衡过程</div>
+            <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg">
+              <g font-family="Inter" font-size="11" fill="#64748b">
+                <text
+                  x="120"
+                  y="24"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#e11d48"
+                >
+                  初始（不均衡）
+                </text>
+                <line x1="20" y1="180" x2="220" y2="180" stroke="#94a3b8" />
+                <rect x="30" y="170" width="32" height="10" fill="#cbd5e1" />
+                <rect x="70" y="60" width="32" height="120" fill="#e11d48" />
+                <rect x="110" y="170" width="32" height="10" fill="#cbd5e1" />
+                <rect x="150" y="160" width="32" height="20" fill="#cbd5e1" />
+                <rect x="190" y="170" width="32" height="10" fill="#cbd5e1" />
+                <text x="120" y="200" text-anchor="middle">
+                  winner 95% 集中在 i=2
+                </text>
+              </g>
+
+              <text
+                x="280"
+                y="125"
+                font-family="Inter"
+                font-size="14"
+                font-weight="700"
+                fill="#0d9488"
+              >
+                →
+              </text>
+              <text
+                x="280"
+                y="142"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                迭代 50 步
+              </text>
+
+              <g font-family="Inter" font-size="11" fill="#64748b">
+                <text
+                  x="500"
+                  y="24"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#0d9488"
+                >
+                  收敛后（均衡）
+                </text>
+                <line x1="380" y1="180" x2="620" y2="180" stroke="#94a3b8" />
+                <rect x="390" y="105" width="32" height="75" fill="#0d9488" />
+                <rect x="430" y="100" width="32" height="80" fill="#0d9488" />
+                <rect x="470" y="115" width="32" height="65" fill="#0d9488" />
+                <rect x="510" y="100" width="32" height="80" fill="#0d9488" />
+                <rect x="550" y="110" width="32" height="70" fill="#0d9488" />
+                <text x="500" y="200" text-anchor="middle">
+                  ~20% / 路径，均衡
+                </text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              通过迭代调整权重，初始 winner 分布从 90%
+              集中变为接近均匀，所有路径在训练初期都能收到梯度。
+            </div>
+          </div>
+
+          <h2 id="sec-regularizers">4.4 多样性 / Winning-Gap 正则</h2>
+
+          <h3>RouteDiversityRegularizer</h3>
+          <p>
+            记 batch 内所有 winner 索引的直方图为
+            $h\in\mathbb{R}^n$，正则项是<strong>负熵</strong>：
+          </p>
+          <p>
+            $$ \mathcal{L}_\mathrm{div} \;=\; -H\!\left(\frac{h+\epsilon}{\sum
+            h}\right) \;=\; \sum_i \frac{h_i}{\sum h}\log\frac{h_i}{\sum h}. $$
+          </p>
+          <p>
+            最小化它鼓励所有路径都活跃；权重 $\lambda_\mathrm{div} \in [10^{-3},
+            10^{-1}]$。
+          </p>
+
+          <pre><code><span class="tok-kw">class</span> <span class="tok-cls">RouteDiversityRegularizer</span>(nn.Module):
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, winner_idx, n_in):
+        <span class="tok-com"># winner_idx: [B, out] index in [0, n_in)</span>
+        hist = F.one_hot(winner_idx, num_classes=n_in).<span class="tok-fn">float</span>().sum(dim=(<span class="tok-num">0</span>, <span class="tok-num">1</span>))   <span class="tok-com"># [n_in]</span>
+        p = hist / hist.sum().clamp_min(<span class="tok-num">1e-6</span>)
+        entropy = -(p * (p + <span class="tok-num">1e-9</span>).log()).sum()
+        <span class="tok-kw">return</span> -entropy           <span class="tok-com"># minimize negative entropy = maximize entropy</span>
+</code></pre>
+
+          <h3>WinningGapRegularizer</h3>
+          <p>
+            winning gap 定义为 winner $z_{i^\star}$ 与第二名 $z_{(2)}$
+            的差。<strong>太小</strong>表示路由不稳，<strong>太大</strong>表示其他路径完全被忽略。我们用
+            hinge 形式：
+          </p>
+          <p>
+            $$ \mathcal{L}_\mathrm{gap} \;=\; \mathbb{E}\bigl[\max(0,\,
+            m_\mathrm{lo} - g)\bigr] + \mathbb{E}\bigl[\max(0,\, g -
+            m_\mathrm{hi})\bigr], \quad g = z_{i^\star} - z_{(2)}. $$
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">
+              winning gap：在合适窗口里保持「微弱优势」
+            </div>
+            <svg viewBox="0 0 760 200" xmlns="http://www.w3.org/2000/svg">
+              <line x1="60" y1="120" x2="700" y2="120" stroke="#94a3b8" />
+              <text
+                x="700"
+                y="140"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                gap g
+              </text>
+
+              <!-- ranges -->
+              <rect
+                x="60"
+                y="100"
+                width="120"
+                height="40"
+                fill="#fee2e2"
+                opacity="0.6"
+              />
+              <rect
+                x="180"
+                y="100"
+                width="280"
+                height="40"
+                fill="#dcfce7"
+                opacity="0.6"
+              />
+              <rect
+                x="460"
+                y="100"
+                width="240"
+                height="40"
+                fill="#fef3c7"
+                opacity="0.6"
+              />
+
+              <text
+                x="120"
+                y="155"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#dc2626"
+              >
+                g 太小：路由抖动
+              </text>
+              <text
+                x="320"
+                y="155"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#16a34a"
+              >
+                合理窗口 [m_lo, m_hi]
+              </text>
+              <text
+                x="580"
+                y="155"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#d97706"
+              >
+                g 太大：其他路径死亡
+              </text>
+
+              <line
+                x1="180"
+                y1="80"
+                x2="180"
+                y2="160"
+                stroke="#16a34a"
+                stroke-width="2"
+                stroke-dasharray="4 3"
+              />
+              <line
+                x1="460"
+                y1="80"
+                x2="460"
+                y2="160"
+                stroke="#d97706"
+                stroke-width="2"
+                stroke-dasharray="4 3"
+              />
+
+              <text
+                x="180"
+                y="74"
+                text-anchor="middle"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#16a34a"
+              >
+                m_lo
+              </text>
+              <text
+                x="460"
+                y="74"
+                text-anchor="middle"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#d97706"
+              >
+                m_hi
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              winning gap 应保持在 [m_lo, m_hi] 区间。小于 m_lo 时路由不稳，大于
+              m_hi 时其他路径冻结。
+            </div>
+          </div>
+
+          <pre><code><span class="tok-kw">class</span> <span class="tok-cls">WinningGapRegularizer</span>(nn.Module):
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, m_lo=<span class="tok-num">0.1</span>, m_hi=<span class="tok-num">2.0</span>):
+        <span class="tok-kw">super</span>().__init__()
+        self.m_lo, self.m_hi = m_lo, m_hi
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, z):
+        <span class="tok-com"># z: [B, out, in]</span>
+        top2 = z.topk(<span class="tok-num">2</span>, dim=-<span class="tok-num">1</span>).values                          <span class="tok-com"># [B, out, 2]</span>
+        gap = top2[..., <span class="tok-num">0</span>] - top2[..., <span class="tok-num">1</span>]                      <span class="tok-com"># &gt;=0</span>
+        loss_lo = F.relu(self.m_lo - gap).<span class="tok-fn">mean</span>()
+        loss_hi = F.relu(gap - self.m_hi).<span class="tok-fn">mean</span>()
+        <span class="tok-kw">return</span> loss_lo + loss_hi
+</code></pre>
+
+          <h2 id="sec-temperature">4.5 温度调度器</h2>
+          <pre><code><span class="tok-kw">class</span> <span class="tok-cls">TemperatureScheduler</span>:
+    <span class="tok-str">"""Three-stage tau scheduling: explore -&gt; crystallize -&gt; refine."""</span>
+
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, total_steps,
+                 tau_high=<span class="tok-num">2.0</span>, tau_mid=<span class="tok-num">0.5</span>, tau_low=<span class="tok-num">0.05</span>,
+                 split=(<span class="tok-num">0.3</span>, <span class="tok-num">0.7</span>)):
+        self.total = total_steps
+        self.t_hi, self.t_mi, self.t_lo = tau_high, tau_mid, tau_low
+        self.s1, self.s2 = split
+
+    <span class="tok-kw">def</span> <span class="tok-fn">tau</span>(self, step):
+        r = step / self.total
+        <span class="tok-kw">if</span> r &lt; self.s1:                          <span class="tok-com"># explore: linear high → mid</span>
+            t = r / self.s1
+            <span class="tok-kw">return</span> self.t_hi + t * (self.t_mi - self.t_hi)
+        <span class="tok-kw">elif</span> r &lt; self.s2:                        <span class="tok-com"># crystallize: cosine mid → low</span>
+            t = (r - self.s1) / (self.s2 - self.s1)
+            <span class="tok-kw">return</span> self.t_mi + (<span class="tok-num">0.5</span> * (<span class="tok-num">1</span> - math.cos(math.pi * t))) * (self.t_lo - self.t_mi)
+        <span class="tok-kw">else</span>:                                    <span class="tok-com"># refine: hold tau_low</span>
+            <span class="tok-kw">return</span> self.t_lo
+</code></pre>
+
+          <h2 id="sec-checklist">4.6 工程检查清单</h2>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <div class="metric-label">权重初始化</div>
+              <div class="metric-value">σ ≈ 0.1</div>
+              <div class="metric-desc">小幅，便于 winner 切换</div>
+            </div>
+            <div class="metric-card violet">
+              <div class="metric-label">τ 范围</div>
+              <div class="metric-value">[0.05, 2]</div>
+              <div class="metric-desc">三阶段退火</div>
+            </div>
+            <div class="metric-card emerald">
+              <div class="metric-label">α (residual)</div>
+              <div class="metric-value">0.1–0.5</div>
+              <div class="metric-desc">可学习更稳</div>
+            </div>
+            <div class="metric-card amber">
+              <div class="metric-label">$\lambda_\mathrm{div}$</div>
+              <div class="metric-value">1e-2</div>
+              <div class="metric-desc">直方图熵权</div>
+            </div>
+            <div class="metric-card rose">
+              <div class="metric-label">$\lambda_\mathrm{gap}$</div>
+              <div class="metric-value">5e-3</div>
+              <div class="metric-desc">边界 hinge 权</div>
+            </div>
+          </div>
+
+          <div class="callout warning">
+            <div class="callout-title">常见踩坑</div>
+            <ul>
+              <li>
+                <strong>$\tau$ 没有被反传切断</strong>：必须
+                <code>.detach()</code> 或作为非梯度参数；否则会被 loss 拉成 0。
+              </li>
+              <li>
+                <strong>残差维度不一致</strong>：MaxPlus
+                输出维度必须等于输入维度，否则需投影。
+              </li>
+              <li>
+                <strong>初始 batch 太小</strong>：<code
+                  >route_balanced_init</code
+                >
+                至少需要 256 样本以估计直方图。
+              </li>
+              <li>
+                <strong>双头量纲</strong>：$p_+$、$p_-$
+                输出量纲应相近，否则差值被一头主导。可用 LayerNorm 或对数缩放。
+              </li>
+            </ul>
+          </div>
+
+          <div class="callout insight">
+            <div class="callout-title">小结</div>
+            <p>
+              T-MMNet 把所有理论封装为可即插即用的 PyTorch
+              模块。下一章我们看真正训练它的"三阶段流程"，及其在 XOR /
+              路由分析上的实证表现。
+            </p>
+          </div>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch03-backward-strategies.html"
+              ><div class="nav-label">Part 03</div>
+              <div class="nav-title">反向传播：四种梯度</div></a
+            >
+            <a class="nav-next" href="ch05-three-stage-training.html"
+              ><div class="nav-label">Part 05</div>
+              <div class="nav-title">三阶段训练流程</div></a
+            >
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

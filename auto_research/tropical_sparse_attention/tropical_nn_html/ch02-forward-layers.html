@@ -1,0 +1,1183 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 02 · 前向传播：四种层 — Tropical NN</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html" class="active"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章目录</div>
+        <ul class="toc-list">
+          <li><a href="#sec-overview">2.1 四种层一览</a></li>
+          <li><a href="#sec-maxplus">2.2 MaxPlus 层</a></li>
+          <li><a href="#sec-minplus">2.3 MinPlus 层</a></li>
+          <li><a href="#sec-tempered">2.4 Tempered 层</a></li>
+          <li><a href="#sec-residual">2.5 TropicalResidual 层</a></li>
+          <li><a href="#sec-pytorch">2.6 PyTorch 实现</a></li>
+        </ul>
+      </aside>
+
+      <main class="main">
+        <div class="content">
+          <header class="page-header">
+            <span class="eyebrow">PART 02 · 前向传播</span>
+            <h1>四种 Tropical 层</h1>
+            <p class="subtitle">
+              MaxPlus、MinPlus、Tempered、TropicalResidual。前两者构成代数骨架，Tempered
+              提供可微通道，Residual 打破深度坍缩。
+            </p>
+          </header>
+
+          <!-- 2.1 -->
+          <h2 id="sec-overview">2.1 四种层一览</h2>
+          <p>
+            所有 Tropical 层共享同一个底层代数模板：把矩阵乘法 $W x = \sum_i W_i
+            x_i$ 替换为 $\bigoplus_i (W_i + x_i)$。差别仅在于"如何把 $\bigoplus$
+            软化"。下表是它们的对照：
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>层</th>
+                  <th>前向公式</th>
+                  <th>梯度密度</th>
+                  <th>是否凸</th>
+                  <th>用途</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="pill">MaxPlus</span></td>
+                  <td>$h_j = \max_i(W_{ji} + x_i)$</td>
+                  <td>1/n（单赢家）</td>
+                  <td>凸</td>
+                  <td>主推理通道</td>
+                </tr>
+                <tr>
+                  <td><span class="pill violet">MinPlus</span></td>
+                  <td>$h_j = \min_i(W_{ji} + x_i)$</td>
+                  <td>1/n</td>
+                  <td>凹</td>
+                  <td>对偶 / 减法替身</td>
+                </tr>
+                <tr>
+                  <td><span class="pill emerald">Tempered</span></td>
+                  <td>$h_j = \tau\log\sum_i e^{(W_{ji}+x_i)/\tau}$</td>
+                  <td>稠密 / softmax</td>
+                  <td>凸</td>
+                  <td>训练阶段可微</td>
+                </tr>
+                <tr>
+                  <td><span class="pill amber">Residual</span></td>
+                  <td>$h_j = x_j + \alpha\cdot\max_i(W_{ji}+x_i)$</td>
+                  <td>1+1/n</td>
+                  <td>非凸</td>
+                  <td>打破深度坍缩</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">
+              四种层的"激活面"对比（一元情形示意）
+            </div>
+            <svg viewBox="0 0 880 260" xmlns="http://www.w3.org/2000/svg">
+              <g font-family="Inter" font-size="12" fill="#64748b">
+                <!-- MaxPlus -->
+                <g transform="translate(20,20)">
+                  <rect
+                    width="200"
+                    height="220"
+                    rx="8"
+                    fill="#f0fdfa"
+                    stroke="#0d9488"
+                  />
+                  <text
+                    x="100"
+                    y="22"
+                    text-anchor="middle"
+                    font-weight="700"
+                    fill="#0d9488"
+                  >
+                    MaxPlus
+                  </text>
+                  <line x1="20" y1="180" x2="180" y2="180" stroke="#94a3b8" />
+                  <line x1="20" y1="180" x2="20" y2="40" stroke="#94a3b8" />
+                  <path
+                    d="M20,180 L100,140 L180,60"
+                    stroke="#0d9488"
+                    stroke-width="3"
+                    fill="none"
+                  />
+                  <text x="100" y="205" text-anchor="middle" font-size="11">
+                    凸折线 · 单 winner 区域
+                  </text>
+                </g>
+                <!-- MinPlus -->
+                <g transform="translate(240,20)">
+                  <rect
+                    width="200"
+                    height="220"
+                    rx="8"
+                    fill="#faf5ff"
+                    stroke="#7c3aed"
+                  />
+                  <text
+                    x="100"
+                    y="22"
+                    text-anchor="middle"
+                    font-weight="700"
+                    fill="#7c3aed"
+                  >
+                    MinPlus
+                  </text>
+                  <line x1="20" y1="180" x2="180" y2="180" stroke="#94a3b8" />
+                  <line x1="20" y1="180" x2="20" y2="40" stroke="#94a3b8" />
+                  <path
+                    d="M20,60 L100,120 L180,180"
+                    stroke="#7c3aed"
+                    stroke-width="3"
+                    fill="none"
+                  />
+                  <text x="100" y="205" text-anchor="middle" font-size="11">
+                    凹折线 · 单 loser 区域
+                  </text>
+                </g>
+                <!-- Tempered -->
+                <g transform="translate(460,20)">
+                  <rect
+                    width="200"
+                    height="220"
+                    rx="8"
+                    fill="#ecfdf5"
+                    stroke="#059669"
+                  />
+                  <text
+                    x="100"
+                    y="22"
+                    text-anchor="middle"
+                    font-weight="700"
+                    fill="#059669"
+                  >
+                    Tempered
+                  </text>
+                  <line x1="20" y1="180" x2="180" y2="180" stroke="#94a3b8" />
+                  <line x1="20" y1="180" x2="20" y2="40" stroke="#94a3b8" />
+                  <path
+                    d="M20,178 Q90,170 100,135 Q120,80 180,55"
+                    stroke="#059669"
+                    stroke-width="3"
+                    fill="none"
+                  />
+                  <path
+                    d="M20,180 L100,140 L180,60"
+                    stroke="#059669"
+                    stroke-width="1"
+                    stroke-dasharray="3 3"
+                    fill="none"
+                  />
+                  <text x="100" y="205" text-anchor="middle" font-size="11">
+                    $\tau$-平滑 · 处处可微
+                  </text>
+                </g>
+                <!-- Residual -->
+                <g transform="translate(680,20)">
+                  <rect
+                    width="200"
+                    height="220"
+                    rx="8"
+                    fill="#fffbeb"
+                    stroke="#d97706"
+                  />
+                  <text
+                    x="100"
+                    y="22"
+                    text-anchor="middle"
+                    font-weight="700"
+                    fill="#d97706"
+                  >
+                    Residual
+                  </text>
+                  <line x1="20" y1="180" x2="180" y2="180" stroke="#94a3b8" />
+                  <line x1="20" y1="180" x2="20" y2="40" stroke="#94a3b8" />
+                  <path
+                    d="M20,180 L60,150 L100,100 L140,80 L180,40"
+                    stroke="#d97706"
+                    stroke-width="3"
+                    fill="none"
+                  />
+                  <path
+                    d="M20,180 L180,80"
+                    stroke="#d97706"
+                    stroke-width="1"
+                    stroke-dasharray="3 3"
+                    fill="none"
+                  />
+                  <text x="100" y="205" text-anchor="middle" font-size="11">
+                    $x + \alpha\cdot\max$ · 非凸
+                  </text>
+                </g>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              凸（MaxPlus）+ 凹（MinPlus）= 全 PLF；Tempered
+              提供光滑路径；Residual 通过加性混合打破纯凸/凹结构。
+            </div>
+          </div>
+
+          <!-- 2.2 MaxPlus -->
+          <h2 id="sec-maxplus">2.2 MaxPlus 层</h2>
+          <div class="callout definition">
+            <div class="callout-title">定义 2.1</div>
+            <p>
+              $$ h_j \;=\; \bigoplus_{i=1}^n (W_{ji} + x_i) \;=\;
+              \max_{i=1,\dots,n} (W_{ji} + x_i), \quad j=1,\dots,m. $$
+            </p>
+            <p>
+              每个输出通道 $j$ 选择一条最强的"路径" $i^\star_j = \arg\max_i
+              (W_{ji} + x_i)$，前向只需 $mn$ 次<strong>加法 + 比较</strong
+              >，<strong>无任何乘法</strong>。
+            </p>
+          </div>
+
+          <h3>FLOPs / 能耗 / 表达力</h3>
+          <div class="metric-grid">
+            <div class="metric-card">
+              <div class="metric-label">前向算力</div>
+              <div class="metric-value">mn add</div>
+              <div class="metric-desc">无 FMAC</div>
+            </div>
+            <div class="metric-card violet">
+              <div class="metric-label">梯度密度</div>
+              <div class="metric-value">1/n</div>
+              <div class="metric-desc">仅 winner 路径</div>
+            </div>
+            <div class="metric-card emerald">
+              <div class="metric-label">输出形态</div>
+              <div class="metric-value">PLF · 凸</div>
+              <div class="metric-desc">分段线性凸函数</div>
+            </div>
+            <div class="metric-card amber">
+              <div class="metric-label">硬件友好</div>
+              <div class="metric-value">★★★★★</div>
+              <div class="metric-desc">仅需比较器</div>
+            </div>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">MaxPlus 神经元的"获胜路径"机制</div>
+            <svg viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg">
+              <!-- inputs -->
+              <g>
+                <circle cx="60" cy="70" r="16" fill="#fff" stroke="#94a3b8" />
+                <text x="60" y="74" text-anchor="middle" font-size="11">
+                  x₁
+                </text>
+                <circle cx="60" cy="130" r="16" fill="#fff" stroke="#94a3b8" />
+                <text x="60" y="134" text-anchor="middle" font-size="11">
+                  x₂
+                </text>
+                <circle cx="60" cy="190" r="16" fill="#fff" stroke="#94a3b8" />
+                <text x="60" y="194" text-anchor="middle" font-size="11">
+                  x₃
+                </text>
+              </g>
+
+              <!-- weights labels -->
+              <g font-family="JetBrains Mono" font-size="11" fill="#64748b">
+                <text x="200" y="60">W=2.1</text>
+                <text x="200" y="115">W=−0.5</text>
+                <text x="200" y="180">W=0.7</text>
+              </g>
+
+              <!-- sum nodes -->
+              <g>
+                <rect
+                  x="320"
+                  y="50"
+                  width="100"
+                  height="40"
+                  rx="8"
+                  fill="#f8fafc"
+                  stroke="#cbd5e1"
+                />
+                <text
+                  x="370"
+                  y="74"
+                  text-anchor="middle"
+                  font-family="JetBrains Mono"
+                  font-size="13"
+                  fill="#0f172a"
+                >
+                  x₁+W=4.1
+                </text>
+                <rect
+                  x="320"
+                  y="110"
+                  width="100"
+                  height="40"
+                  rx="8"
+                  fill="#f8fafc"
+                  stroke="#cbd5e1"
+                />
+                <text
+                  x="370"
+                  y="134"
+                  text-anchor="middle"
+                  font-family="JetBrains Mono"
+                  font-size="13"
+                  fill="#0f172a"
+                >
+                  x₂+W=1.5
+                </text>
+                <rect
+                  x="320"
+                  y="170"
+                  width="100"
+                  height="40"
+                  rx="8"
+                  fill="#fef3c7"
+                  stroke="#fbbf24"
+                  stroke-width="2"
+                />
+                <text
+                  x="370"
+                  y="194"
+                  text-anchor="middle"
+                  font-family="JetBrains Mono"
+                  font-size="13"
+                  fill="#92400e"
+                >
+                  x₃+W=4.7 ★
+                </text>
+              </g>
+
+              <!-- max gate -->
+              <g>
+                <rect
+                  x="500"
+                  y="100"
+                  width="120"
+                  height="60"
+                  rx="10"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                />
+                <text
+                  x="560"
+                  y="125"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="14"
+                  fill="#0d9488"
+                >
+                  $\max$
+                </text>
+                <text
+                  x="560"
+                  y="148"
+                  text-anchor="middle"
+                  font-family="JetBrains Mono"
+                  font-size="13"
+                  fill="#0d9488"
+                >
+                  = 4.7
+                </text>
+              </g>
+
+              <!-- output -->
+              <circle cx="700" cy="130" r="18" fill="#0d9488" />
+              <text
+                x="700"
+                y="135"
+                text-anchor="middle"
+                font-family="Inter"
+                font-weight="700"
+                font-size="12"
+                fill="#fff"
+              >
+                h
+              </text>
+
+              <!-- edges -->
+              <g stroke="#cbd5e1" stroke-width="1">
+                <line x1="76" y1="70" x2="320" y2="70" />
+                <line x1="76" y1="130" x2="320" y2="130" />
+                <line x1="76" y1="190" x2="320" y2="190" />
+                <line x1="420" y1="70" x2="500" y2="120" />
+                <line x1="420" y1="130" x2="500" y2="130" />
+                <line x1="420" y1="190" x2="500" y2="140" />
+              </g>
+              <line
+                x1="620"
+                y1="130"
+                x2="682"
+                y2="130"
+                stroke="#0d9488"
+                stroke-width="2"
+              />
+
+              <!-- winner highlight -->
+              <line
+                x1="76"
+                y1="190"
+                x2="320"
+                y2="190"
+                stroke="#d97706"
+                stroke-width="2"
+              />
+              <line
+                x1="420"
+                y1="190"
+                x2="500"
+                y2="140"
+                stroke="#d97706"
+                stroke-width="2"
+              />
+
+              <text
+                x="370"
+                y="240"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="12"
+                fill="#d97706"
+              >
+                winner = i*₃，仅它在反向传播中获得梯度
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              MaxPlus 神经元在每个输入上做 $x_i + W_{ji}$，选择最大者。winner
+              索引 $i^\star$ 决定了反向传播的稀疏路由。
+            </div>
+          </div>
+
+          <div class="callout note">
+            <div class="callout-title">数值例子</div>
+            <p>
+              设 $x = (1, 2, 4)^\top$，$W = (2.1, -0.5, 0.7)$。则 $W_i + x_i =
+              (3.1, 1.5, 4.7)$，$h = \max = 4.7$，winner 是 $i = 3$。
+            </p>
+          </div>
+
+          <!-- 2.3 MinPlus -->
+          <h2 id="sec-minplus">2.3 MinPlus 层（对偶层）</h2>
+          <p>把所有 max 替换为 min，即得到 MinPlus 层：</p>
+          <p>$$ h_j \;=\; \min_{i=1,\dots,n} (W_{ji} + x_i). $$</p>
+          <p>
+            它是 MaxPlus 在
+            <strong>对偶半环 $(\mathbb{R}\cup\{+\infty\}, \min, +)$</strong>
+            上的同构。
+          </p>
+
+          <div class="callout insight">
+            <div class="callout-title">为什么需要 MinPlus？</div>
+            <p>
+              纯 MaxPlus 只能表示<strong>凸 PLF</strong>。如果要逼近一般
+              PLF（包括非凸），由定理 2 必须取两个 max-of-affine 之差：$f = p_+
+              -
+              p_-$。但<strong>"减法"在热带半环不存在</strong>。解决方案：用一个
+              MinPlus 层模拟 $-p_-$，因为 $-\max(\cdot) = \min(-\cdot)$。这样
+              $f$ 可以由<strong>一对 MaxPlus + MinPlus 头</strong>共同输出。
+            </p>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">MaxPlus + MinPlus = PLF 完备表达</div>
+            <svg viewBox="0 0 720 240" xmlns="http://www.w3.org/2000/svg">
+              <!-- left: pure MaxPlus -->
+              <g>
+                <rect
+                  x="20"
+                  y="20"
+                  width="200"
+                  height="180"
+                  rx="8"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                />
+                <text
+                  x="120"
+                  y="42"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#0d9488"
+                >
+                  仅 MaxPlus
+                </text>
+                <line x1="40" y1="170" x2="200" y2="170" stroke="#94a3b8" />
+                <line x1="40" y1="170" x2="40" y2="60" stroke="#94a3b8" />
+                <path
+                  d="M40,150 L100,110 L160,80 L200,70"
+                  stroke="#0d9488"
+                  stroke-width="2.5"
+                  fill="none"
+                />
+                <text
+                  x="120"
+                  y="195"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#64748b"
+                >
+                  凸 · 单调上升
+                </text>
+              </g>
+              <!-- middle: combined -->
+              <g>
+                <rect
+                  x="260"
+                  y="20"
+                  width="200"
+                  height="180"
+                  rx="8"
+                  fill="#fff"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="360"
+                  y="42"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#0f172a"
+                >
+                  MaxPlus − MinPlus
+                </text>
+                <line x1="280" y1="170" x2="440" y2="170" stroke="#94a3b8" />
+                <line x1="280" y1="170" x2="280" y2="60" stroke="#94a3b8" />
+                <path
+                  d="M280,150 L320,90 L360,140 L400,70 L440,120"
+                  stroke="#0d9488"
+                  stroke-width="2.5"
+                  fill="none"
+                />
+                <text
+                  x="360"
+                  y="195"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#64748b"
+                >
+                  任意 PLF · 含非凸
+                </text>
+              </g>
+              <!-- right: pure MinPlus -->
+              <g>
+                <rect
+                  x="500"
+                  y="20"
+                  width="200"
+                  height="180"
+                  rx="8"
+                  fill="#faf5ff"
+                  stroke="#7c3aed"
+                />
+                <text
+                  x="600"
+                  y="42"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#7c3aed"
+                >
+                  仅 MinPlus
+                </text>
+                <line x1="520" y1="170" x2="680" y2="170" stroke="#94a3b8" />
+                <line x1="520" y1="170" x2="520" y2="60" stroke="#94a3b8" />
+                <path
+                  d="M520,80 L580,110 L640,150 L680,165"
+                  stroke="#7c3aed"
+                  stroke-width="2.5"
+                  fill="none"
+                />
+                <text
+                  x="600"
+                  y="195"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#64748b"
+                >
+                  凹 · 单调下降
+                </text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              单纯 MaxPlus 只能拟合凸函数；引入 MinPlus 头作差，PLF
+              表达力立刻完备（由定理 2 保证）。
+            </div>
+          </div>
+
+          <!-- 2.4 Tempered -->
+          <h2 id="sec-tempered">2.4 Tempered 层（可微化关键）</h2>
+          <div class="callout definition">
+            <div class="callout-title">定义 2.2（Tempered MaxPlus）</div>
+            <p>给定温度 $\tau > 0$，</p>
+            <p>
+              $$ h_j \;=\; \tau\,\log\!\sum_{i=1}^{n} \exp\!\left(\frac{W_{ji} +
+              x_i}{\tau}\right). $$
+            </p>
+            <p>
+              当 $\tau \to 0^+$，由定理 3 收敛到 MaxPlus；当 $\tau$ 很大，约等于
+              $\bar{x} + \bar{W}_j$（软平均，类似 attention）。
+            </p>
+          </div>
+
+          <h3>关键工程问题：数值溢出</h3>
+          <p>
+            原始公式直接计算 $e^{(W+x)/\tau}$ 在 $\tau$
+            较小时极易溢出。生产代码必须使用
+            <strong>"减最大再加回"</strong> 的稳定形式：
+          </p>
+
+          <div class="callout note">
+            <div class="callout-title">数值稳定 LSE</div>
+            <p>令 $m = \max_i (W_{ji} + x_i)$，则</p>
+            <p>
+              $$ h_j \;=\; m + \tau \log \sum_i \exp\!\left(\frac{W_{ji} + x_i -
+              m}{\tau}\right). $$
+            </p>
+            <p>
+              所有指数项 $\le 1$，无溢出风险。这是 PyTorch
+              <code>torch.logsumexp</code> 的内置实现。
+            </p>
+          </div>
+
+          <h3>温度调度：从软到硬</h3>
+          <div class="diagram">
+            <div class="diagram-title">温度退火曲线（指数 + 余弦）</div>
+            <svg viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg">
+              <line x1="60" y1="220" x2="700" y2="220" stroke="#94a3b8" />
+              <line x1="60" y1="220" x2="60" y2="20" stroke="#94a3b8" />
+              <text
+                x="700"
+                y="240"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                epoch
+              </text>
+              <text
+                x="40"
+                y="30"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                $\tau$
+              </text>
+
+              <!-- exponential decay tau = tau0 * exp(-kt) -->
+              <path
+                d="M60,40 Q200,80 360,140 Q500,180 700,210"
+                stroke="#7c3aed"
+                stroke-width="2.5"
+                fill="none"
+              />
+              <!-- cosine annealing -->
+              <path
+                d="M60,40 Q300,40 360,100 Q420,200 700,210"
+                stroke="#0d9488"
+                stroke-width="2.5"
+                fill="none"
+              />
+              <!-- piecewise -->
+              <path
+                d="M60,40 L200,40 L200,120 L400,120 L400,200 L700,200"
+                stroke="#d97706"
+                stroke-width="2"
+                fill="none"
+                stroke-dasharray="5 4"
+              />
+
+              <!-- 3 stage zones -->
+              <line
+                x1="200"
+                y1="20"
+                x2="200"
+                y2="220"
+                stroke="#cbd5e1"
+                stroke-dasharray="3 3"
+              />
+              <line
+                x1="400"
+                y1="20"
+                x2="400"
+                y2="220"
+                stroke="#cbd5e1"
+                stroke-dasharray="3 3"
+              />
+              <text
+                x="130"
+                y="235"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                阶段 1 · 探索
+              </text>
+              <text
+                x="300"
+                y="235"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#0d9488"
+              >
+                阶段 2 · 结晶
+              </text>
+              <text
+                x="550"
+                y="235"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#d97706"
+              >
+                阶段 3 · 精炼
+              </text>
+
+              <!-- legend -->
+              <g font-family="Inter" font-size="11">
+                <rect
+                  x="500"
+                  y="40"
+                  width="180"
+                  height="60"
+                  rx="6"
+                  fill="#fff"
+                  stroke="#e2e8f0"
+                />
+                <line
+                  x1="510"
+                  y1="55"
+                  x2="540"
+                  y2="55"
+                  stroke="#7c3aed"
+                  stroke-width="2.5"
+                />
+                <text x="546" y="59" fill="#0f172a">指数衰减</text>
+                <line
+                  x1="510"
+                  y1="73"
+                  x2="540"
+                  y2="73"
+                  stroke="#0d9488"
+                  stroke-width="2.5"
+                />
+                <text x="546" y="77" fill="#0f172a">余弦退火</text>
+                <line
+                  x1="510"
+                  y1="91"
+                  x2="540"
+                  y2="91"
+                  stroke="#d97706"
+                  stroke-width="2"
+                  stroke-dasharray="5 4"
+                />
+                <text x="546" y="95" fill="#0f172a">分段阶梯</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              温度从大到小衰减：训练初期"软"以便探索，结晶期快速收紧，精炼期接近硬
+              max。
+            </div>
+          </div>
+
+          <!-- 2.5 Residual -->
+          <h2 id="sec-residual">2.5 TropicalResidual：打破深度坍缩</h2>
+          <p>
+            定理 1 说明纯 MaxPlus
+            多深都坍缩为单层。要让深度真正"加分"，必须引入<strong>非热带</strong>结构。最简洁的做法是
+            ResNet 风格的恒等连接：
+          </p>
+
+          <div class="callout definition">
+            <div class="callout-title">定义 2.3</div>
+            <p>
+              $$ h_j \;=\; x_j \;+\; \alpha \cdot \max_i (W_{ji} + x_i), \quad
+              \alpha \in (0, 1]. $$
+            </p>
+            <p>
+              第一项是<strong>线性恒等流</strong>，第二项是 MaxPlus
+              残差更新。两项相加后，整体不再是凸 PLF，从而深度可堆叠。
+            </p>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">TropicalResidual 单元结构</div>
+            <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker
+                  id="arrR"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="#d97706" />
+                </marker>
+              </defs>
+              <!-- input -->
+              <circle cx="50" cy="110" r="20" fill="#fff" stroke="#94a3b8" />
+              <text
+                x="50"
+                y="115"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="13"
+              >
+                x
+              </text>
+
+              <!-- skip path -->
+              <path
+                d="M70,110 Q200,30 480,30 L530,110"
+                stroke="#0d9488"
+                stroke-width="2"
+                fill="none"
+                marker-end="url(#arrR)"
+              />
+              <text
+                x="290"
+                y="22"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="12"
+                fill="#0d9488"
+              >
+                恒等线性流（identity skip）
+              </text>
+
+              <!-- maxplus path -->
+              <g>
+                <rect
+                  x="160"
+                  y="80"
+                  width="120"
+                  height="60"
+                  rx="8"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                />
+                <text
+                  x="220"
+                  y="105"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#0d9488"
+                >
+                  MaxPlus
+                </text>
+                <text
+                  x="220"
+                  y="125"
+                  text-anchor="middle"
+                  font-family="JetBrains Mono"
+                  font-size="11"
+                  fill="#0d9488"
+                >
+                  $\max(W+x)$
+                </text>
+              </g>
+              <line x1="70" y1="110" x2="160" y2="110" stroke="#94a3b8" />
+
+              <!-- alpha gain -->
+              <g>
+                <rect
+                  x="320"
+                  y="80"
+                  width="100"
+                  height="60"
+                  rx="8"
+                  fill="#fffbeb"
+                  stroke="#d97706"
+                />
+                <text
+                  x="370"
+                  y="115"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#d97706"
+                >
+                  $\alpha\;\times$
+                </text>
+              </g>
+              <line x1="280" y1="110" x2="320" y2="110" stroke="#94a3b8" />
+
+              <!-- add -->
+              <g>
+                <circle
+                  cx="540"
+                  cy="110"
+                  r="22"
+                  fill="#fff"
+                  stroke="#0f172a"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="540"
+                  y="115"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="16"
+                >
+                  +
+                </text>
+              </g>
+              <line x1="420" y1="110" x2="518" y2="110" stroke="#94a3b8" />
+
+              <!-- output -->
+              <circle cx="660" cy="110" r="20" fill="#0d9488" />
+              <text
+                x="660"
+                y="115"
+                text-anchor="middle"
+                font-family="Inter"
+                font-weight="700"
+                font-size="13"
+                fill="#fff"
+              >
+                h
+              </text>
+              <line
+                x1="562"
+                y1="110"
+                x2="640"
+                y2="110"
+                stroke="#0d9488"
+                stroke-width="2"
+              />
+            </svg>
+            <div class="diagram-caption">
+              线性恒等流（teal）保证梯度通畅；MaxPlus
+              残差注入非线性表达。$\alpha$ 调节两者比例。
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="col-card">
+              <h4>$\alpha$ 的选择</h4>
+              <p>
+                $\alpha=1$：MaxPlus 主导；$\alpha\to 0$：退化为线性恒等。经验上
+                $\alpha = 0.1\sim0.5$
+                在训练稳定性和表达力之间取得平衡。可设为<strong>可学习参数</strong>（每层一标量）。
+              </p>
+            </div>
+            <div class="col-card">
+              <h4>梯度密度变化</h4>
+              <p>
+                恒等流贡献 100% 稠密梯度，残差头贡献 1/n 稀疏梯度。整体梯度密度
+                ≈ $\alpha/n + (1-\alpha)$。这恰好缓解了纯 MaxPlus "梯度太稀疏"
+                的训练困难。
+              </p>
+            </div>
+          </div>
+
+          <!-- 2.6 PyTorch -->
+          <h2 id="sec-pytorch">2.6 PyTorch 实现：四种层一站式封装</h2>
+
+          <pre><code><span class="tok-kw">import</span> torch
+<span class="tok-kw">import</span> torch.nn <span class="tok-kw">as</span> nn
+<span class="tok-kw">import</span> torch.nn.functional <span class="tok-kw">as</span> F
+
+
+<span class="tok-kw">class</span> <span class="tok-cls">TropicalLinear</span>(nn.Module):
+    <span class="tok-str">"""Unified Tropical layer: MaxPlus / MinPlus / Tempered / Residual."""</span>
+
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, in_features, out_features,
+                 mode=<span class="tok-str">"maxplus"</span>, tau=<span class="tok-num">1.0</span>, residual=<span class="tok-kw">False</span>, alpha=<span class="tok-num">0.5</span>):
+        <span class="tok-kw">super</span>().__init__()
+        self.mode = mode
+        self.tau = tau
+        self.residual = residual
+        self.alpha = nn.Parameter(torch.tensor(alpha)) <span class="tok-kw">if</span> residual <span class="tok-kw">else</span> <span class="tok-kw">None</span>
+        <span class="tok-com"># weights initialized small for tropical balance</span>
+        self.W = nn.Parameter(torch.randn(out_features, in_features) * <span class="tok-num">0.1</span>)
+        self.b = nn.Parameter(torch.zeros(out_features))
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, x):
+        <span class="tok-com"># x: [B, in], W: [out, in] -&gt; broadcast to [B, out, in]</span>
+        z = x.unsqueeze(<span class="tok-num">1</span>) + self.W.unsqueeze(<span class="tok-num">0</span>)   <span class="tok-com"># [B, out, in]</span>
+
+        <span class="tok-kw">if</span> self.mode == <span class="tok-str">"maxplus"</span>:
+            h, _ = z.max(dim=-<span class="tok-num">1</span>)
+        <span class="tok-kw">elif</span> self.mode == <span class="tok-str">"minplus"</span>:
+            h, _ = z.min(dim=-<span class="tok-num">1</span>)
+        <span class="tok-kw">elif</span> self.mode == <span class="tok-str">"tempered"</span>:
+            h = self.tau * torch.logsumexp(z / self.tau, dim=-<span class="tok-num">1</span>)
+        <span class="tok-kw">else</span>:
+            <span class="tok-kw">raise</span> ValueError(self.mode)
+
+        h = h + self.b
+        <span class="tok-kw">if</span> self.residual <span class="tok-kw">and</span> x.shape[-<span class="tok-num">1</span>] == h.shape[-<span class="tok-num">1</span>]:
+            h = x + self.alpha * h
+        <span class="tok-kw">return</span> h
+</code></pre>
+
+          <div class="callout warning">
+            <div class="callout-title">实现要点</div>
+            <ul>
+              <li>
+                <strong>权重初始化</strong>：MaxPlus 中 $W$ 量纲与 $x$
+                直接相加，初始值过大会让单一路径长期主导。建议 $W \sim
+                \mathcal{N}(0, 0.1^2)$。
+              </li>
+              <li>
+                <strong>偏置</strong>：偏置 $b$ 加在 max
+                之外即可。把它加到内部（$\max(W_{ji}+x_i+b_j)$）则 $b_j$ 会被
+                max 吸收，无效。
+              </li>
+              <li>
+                <strong>Residual</strong
+                >：要求输入输出维度一致；否则需要恒等流上加投影。
+              </li>
+              <li>
+                <strong>Tempered</strong>：使用
+                <code>torch.logsumexp</code> 自动稳定；勿用
+                <code>log(exp(...).sum())</code>。
+              </li>
+            </ul>
+          </div>
+
+          <div class="callout insight">
+            <div class="callout-title">小结</div>
+            <p>
+              四种层是 Tropical NN 的"原子工具箱"：MaxPlus 提供推理通道，MinPlus
+              补全表达力，Tempered 提供训练梯度，Residual
+              解锁深度。下一章我们看反向传播如何在这四种层上接通梯度。
+            </p>
+          </div>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch01-three-theorems.html"
+              ><div class="nav-label">Part 01</div>
+              <div class="nav-title">三大核心定理</div></a
+            >
+            <a class="nav-next" href="ch03-backward-strategies.html"
+              ><div class="nav-label">Part 03</div>
+              <div class="nav-title">反向传播：四种梯度</div></a
+            >
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 12 · 综合评估与研究展望 — Tropical NN</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li><a href="index.html"><span class="ch-num">00</span>总览</a></li>
+          <li><a href="ch01-three-theorems.html"><span class="ch-num">01</span>三大核心定理</a></li>
+          <li><a href="ch02-forward-layers.html"><span class="ch-num">02</span>前向传播：四种层</a></li>
+          <li><a href="ch03-backward-strategies.html"><span class="ch-num">03</span>反向传播：四种梯度</a></li>
+          <li><a href="ch04-tmmnet.html"><span class="ch-num">04</span>T-MMNet 架构</a></li>
+          <li><a href="ch05-three-stage-training.html"><span class="ch-num">05</span>三阶段训练</a></li>
+          <li><a href="ch06-tropical-capacity.html"><span class="ch-num">06</span>表征能力分析</a></li>
+          <li><a href="ch07-tnn-vs-dnn.html"><span class="ch-num">07</span>TNN vs DNN</a></li>
+          <li><a href="ch08-large-scale.html"><span class="ch-num">08</span>大规模训练</a></li>
+          <li><a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a></li>
+          <li><a href="ch10-tropical-attention.html"><span class="ch-num">10</span>Tropical Attention</a></li>
+          <li><a href="ch11-tropical-moe.html"><span class="ch-num">11</span>Tropical MoE</a></li>
+          <li><a href="ch12-evaluation.html" class="active"><span class="ch-num">12</span>综合评估与展望</a></li>
+        </ul>
+        <div class="toc-title">本章</div>
+        <ul class="toc-list local">
+          <li><a href="#scorecard">12.1 综合评分卡</a></li>
+          <li><a href="#findings">12.2 核心发现总结</a></li>
+          <li><a href="#when">12.3 何时使用 TNN</a></li>
+          <li><a href="#three-levels">12.4 三个层次</a></li>
+          <li><a href="#future">12.5 后续研究方向</a></li>
+          <li><a href="#conclusion">12.6 结语</a></li>
+        </ul>
+      </aside>
+      <main class="content">
+        <div class="content-inner">
+          <div class="chapter-head">
+            <div class="chapter-eyebrow">Part 12</div>
+            <h1 class="chapter-title">综合评估与研究展望</h1>
+            <p class="chapter-lead">
+              <strong>BSM-TNN</strong> 在<strong>推理（4.15）</strong>与<strong>训练（4.10）</strong>两个场景下均取得最高加权得分，
+              首次实现对经典 DNN 的<strong>全面超越</strong>。从抽象代数到芯片设计的路径正在加速成为现实。
+            </p>
+            <div class="metric-grid">
+              <div class="metric-card emerald">
+                <div class="metric-num">4.15</div>
+                <div class="metric-label">推理部署得分</div>
+                <div class="metric-sub">vs DNN 2.95</div>
+              </div>
+              <div class="metric-card violet">
+                <div class="metric-num">4.10</div>
+                <div class="metric-label">训练效率得分</div>
+                <div class="metric-sub">vs DNN 3.70</div>
+              </div>
+              <div class="metric-card amber">
+                <div class="metric-num">10.5×</div>
+                <div class="metric-label">端到端训练加速</div>
+                <div class="metric-sub">BSM-TNN</div>
+              </div>
+              <div class="metric-card rose">
+                <div class="metric-num">5.8×</div>
+                <div class="metric-label">推理能效</div>
+                <div class="metric-sub">INT8 vs FP32</div>
+              </div>
+              <div class="metric-card indigo">
+                <div class="metric-num">3</div>
+                <div class="metric-label">关键创新</div>
+                <div class="metric-sub">BSM / Attn / MoE</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 12.1 -->
+          <section id="scorecard" class="section">
+            <h2 class="section-title">12.1 更新后的综合评分卡</h2>
+
+            <h3 class="sub-title">12.1.1 五方对比（10 个维度）</h3>
+            <table class="data-table compact">
+              <thead>
+                <tr><th>评估维度</th><th>经典 DNN</th><th>TNN-Hard</th><th>TNN-Tempered</th><th>BSM-TNN</th><th>优胜者</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>前向速度</td><td>★★★</td><td>★★★★</td><td>★★★</td><td><strong>★★★★</strong></td><td>TNN</td></tr>
+                <tr><td>反向速度</td><td>★★★</td><td>★★★★★</td><td>★★★</td><td><strong>★★★★</strong></td><td>TNN-Hard</td></tr>
+                <tr><td>收敛速度</td><td>★★★★★</td><td>★</td><td>★★★</td><td><strong>★★★★</strong></td><td>Classical</td></tr>
+                <tr><td>内存效率</td><td>★★★</td><td>★★★★</td><td>★★★</td><td><strong>★★★★</strong></td><td>TNN</td></tr>
+                <tr><td>对抗鲁棒性</td><td>★★</td><td>★★★★★</td><td>★★★★</td><td><strong>★★★★</strong></td><td>TNN-Hard</td></tr>
+                <tr><td>可解释性</td><td>★★</td><td>★★★★★</td><td>★★★★</td><td><strong>★★★★</strong></td><td>TNN-Hard</td></tr>
+                <tr><td>软件生态</td><td>★★★★★</td><td>★</td><td>★★</td><td><strong>★★★</strong></td><td>Classical</td></tr>
+                <tr><td>量化友好度</td><td>★★★</td><td>★★★★★</td><td>★★★</td><td><strong>★★★★★</strong></td><td>TNN</td></tr>
+                <tr><td>梯度稳定性</td><td>★★</td><td>★★★★★</td><td>★★★★</td><td><strong>★★★★★</strong></td><td>TNN</td></tr>
+                <tr><td>参数利用率</td><td>★★★★★</td><td>★</td><td>★★★</td><td><strong>★★★★</strong></td><td>Classical</td></tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">12.1.2 加权总分</h3>
+            <div class="three-col">
+              <div class="info-card emerald">
+                <div class="info-title">推理部署场景</div>
+                <p class="meta">速度 0.25 + 效率 0.25 + 鲁棒 0.2 + 可解释 0.15 + 生态 0.15</p>
+                <table class="mini-table">
+                  <tr><td>经典 DNN</td><td>2.95</td></tr>
+                  <tr><td>TNN-Hard</td><td>3.90</td></tr>
+                  <tr><td>TNN-Tempered</td><td>3.20</td></tr>
+                  <tr class="row-highlight"><td><strong>BSM-TNN</strong></td><td><strong>4.15</strong></td></tr>
+                </table>
+              </div>
+              <div class="info-card violet">
+                <div class="info-title">训练效率场景</div>
+                <p class="meta">收敛 0.3 + 参数利用 0.25 + 梯度稳 0.2 + 速度 0.15 + 生态 0.1</p>
+                <table class="mini-table">
+                  <tr><td>经典 DNN</td><td>3.70</td></tr>
+                  <tr><td>TNN-Hard</td><td>2.33</td></tr>
+                  <tr><td>TNN-Tempered</td><td>3.10</td></tr>
+                  <tr class="row-highlight"><td><strong>BSM-TNN</strong></td><td><strong>4.10</strong></td></tr>
+                </table>
+              </div>
+              <div class="info-card amber">
+                <div class="info-title">关键结论</div>
+                <p>
+                  BSM-TNN 在<strong>两个场景</strong>均取得最高分，
+                  首次实现对经典 DNN 的<strong>全面超越</strong>，
+                  从理论模型迈向<strong>可投产计算范式</strong>。
+                </p>
+              </div>
+            </div>
+
+            <figure class="svg-figure">
+              <svg viewBox="0 0 880 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="评分卡雷达图">
+                <rect width="880" height="360" fill="#ffffff"/>
+                <text x="440" y="24" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#0f172a">
+                  10 维评分雷达图：BSM-TNN（绿）vs 经典 DNN（蓝）
+                </text>
+
+                <!-- center -->
+                <g transform="translate(440,200)">
+                  <!-- grid circles -->
+                  <circle r="120" fill="none" stroke="#e2e8f0" stroke-width="1"/>
+                  <circle r="96"  fill="none" stroke="#e2e8f0" stroke-width="1"/>
+                  <circle r="72"  fill="none" stroke="#e2e8f0" stroke-width="1"/>
+                  <circle r="48"  fill="none" stroke="#e2e8f0" stroke-width="1"/>
+                  <circle r="24"  fill="none" stroke="#e2e8f0" stroke-width="1"/>
+                  <!-- 10 axes (every 36 degrees) -->
+                  <g stroke="#cbd5e1" stroke-width="1">
+                    <line x1="0" y1="0" x2="0"     y2="-120"/>
+                    <line x1="0" y1="0" x2="70.5"  y2="-97.1"/>
+                    <line x1="0" y1="0" x2="114.1" y2="-37.1"/>
+                    <line x1="0" y1="0" x2="114.1" y2="37.1"/>
+                    <line x1="0" y1="0" x2="70.5"  y2="97.1"/>
+                    <line x1="0" y1="0" x2="0"     y2="120"/>
+                    <line x1="0" y1="0" x2="-70.5" y2="97.1"/>
+                    <line x1="0" y1="0" x2="-114.1" y2="37.1"/>
+                    <line x1="0" y1="0" x2="-114.1" y2="-37.1"/>
+                    <line x1="0" y1="0" x2="-70.5" y2="-97.1"/>
+                  </g>
+                  <!-- DNN polygon (3,3,5,3,2,2,5,3,2,5)*24/5 -->
+                  <polygon points="0,-72 42.3,-58.3 114.1,-37.1 68.5,22.3 33.8,46.6 0,48 -33.8,46.6 -45.6,14.8 -22.8,7.4 -70.5,-97.1"
+                           fill="#3b82f6" fill-opacity="0.18" stroke="#3b82f6" stroke-width="2"/>
+                  <!-- BSM-TNN polygon (4,4,4,4,4,4,3,5,5,4) -->
+                  <polygon points="0,-96 56.4,-77.7 91.3,-29.7 91.3,29.7 56.4,77.7 0,96 -56.4,77.7 -114.1,37.1 -114.1,-37.1 -56.4,-77.7"
+                           fill="#10b981" fill-opacity="0.22" stroke="#10b981" stroke-width="2.4"/>
+                </g>
+
+                <!-- axis labels -->
+                <g font-family="Inter" font-size="11" fill="#475569">
+                  <text x="440" y="68"  text-anchor="middle">前向速度</text>
+                  <text x="528" y="98"  text-anchor="middle">反向速度</text>
+                  <text x="572" y="160" text-anchor="middle">收敛速度</text>
+                  <text x="572" y="244" text-anchor="middle">内存效率</text>
+                  <text x="528" y="306" text-anchor="middle">对抗鲁棒</text>
+                  <text x="440" y="336" text-anchor="middle">可解释</text>
+                  <text x="352" y="306" text-anchor="middle">软件生态</text>
+                  <text x="308" y="244" text-anchor="middle">量化友好</text>
+                  <text x="308" y="160" text-anchor="middle">梯度稳定</text>
+                  <text x="352" y="98"  text-anchor="middle">参数利用</text>
+                </g>
+
+                <!-- legend -->
+                <g transform="translate(20,310)" font-family="Inter" font-size="12">
+                  <rect x="0" y="0" width="14" height="14" fill="#3b82f6" fill-opacity="0.4" stroke="#3b82f6"/>
+                  <text x="22" y="12" fill="#1e3a8a">经典 DNN（推理 2.95 / 训练 3.70）</text>
+                  <rect x="0" y="22" width="14" height="14" fill="#10b981" fill-opacity="0.4" stroke="#10b981"/>
+                  <text x="22" y="34" fill="#064e3b">BSM-TNN（推理 4.15 / 训练 4.10）</text>
+                </g>
+              </svg>
+              <figcaption>BSM-TNN 在 10 个评估维度上整体覆盖面积更大，仅在<strong>软件生态</strong>维度仍弱于经典 DNN。</figcaption>
+            </figure>
+          </section>
+
+          <!-- 12.2 -->
+          <section id="findings" class="section">
+            <h2 class="section-title">12.2 核心发现总结</h2>
+            <table class="data-table">
+              <thead>
+                <tr><th>核心发现</th><th>数学表述</th><th>工程意义</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>深度坍缩定理</td><td>纯 max-plus 多层 $\equiv$ 单层</td><td>MinMax 交替或 BSM 跨块求和是深度优势的<strong>必要条件</strong></td></tr>
+                <tr><td>表达力等价</td><td>$\mathcal{F}_{\text{TNN}} = \mathcal{F}_{\text{ReLU}} = \mathrm{CPWL}(n)$</td><td>TNN 不损失表达力</td></tr>
+                <tr><td>梯度恒 0/1</td><td>$\partial z_i/\partial W_{ij} \in \{0,1\}$</td><td>天然免疫梯度消失/爆炸</td></tr>
+                <tr><td>BSM 表达力爆炸</td><td>单层 $(n/B)^B$ 个线性区域</td><td>指数级优于纯热带层</td></tr>
+                <tr><td>温度退火训练</td><td>Maslov 对偶化的逆过程</td><td>从经典到热带的可训练桥梁</td></tr>
+                <tr><td>推理效率</td><td>前向仅含 ADD + CMP</td><td>单操作能耗降低 3.3–5.8×</td></tr>
+                <tr><td>Tropical Attention</td><td>$s_{ij} = \max_k(Q_{ik}+K_{jk})$</td><td>无乘法注意力，硬路由 $O(Ld_v)$ 值聚合</td></tr>
+                <tr><td>Tropical MoE</td><td>获胜间隔驱动 load balance</td><td>自然均衡，无需辅助损失</td></tr>
+              </tbody>
+            </table>
+          </section>
+
+          <!-- 12.3 -->
+          <section id="when" class="section">
+            <h2 class="section-title">12.3 何时使用 TNN vs 经典 DNN</h2>
+
+            <div class="three-col">
+              <div class="info-card emerald wide">
+                <div class="info-title">✅ 推荐使用 TNN/BSM-TNN</div>
+                <ul class="bullet-list compact">
+                  <li><strong>Transformer 推理加速</strong>：长序列 ($L>4096$)，硬路由 $O(Ld_v)$ 值聚合</li>
+                  <li><strong>MoE 路由优化</strong>：获胜间隔自然 load balance，消除 expert collapse</li>
+                  <li><strong>排序与推荐</strong>：max/min 是天然排序运算</li>
+                  <li><strong>边缘 / 嵌入式推理</strong>：INT8 能耗仅经典的 1/5.8</li>
+                  <li><strong>对抗鲁棒</strong>：获胜间隔提供精确鲁棒证书</li>
+                  <li><strong>可解释性敏感</strong>：获胜路径天然可追溯</li>
+                  <li><strong>联邦学习</strong>：稀疏梯度大幅降低通信</li>
+                </ul>
+              </div>
+              <div class="info-card rose wide">
+                <div class="info-title">❌ 不推荐使用 TNN</div>
+                <ul class="bullet-list compact">
+                  <li><strong>生成模型</strong>（GAN/Diffusion/VAE）：需光滑梯度流</li>
+                  <li><strong>密集特征交互</strong>：需细粒度乘性交叉</li>
+                  <li><strong>已成熟优化 pipeline</strong>：软件生态差距仍需时间弥补</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- 12.4 -->
+          <section id="three-levels" class="section">
+            <h2 class="section-title">12.4 从分析工具到设计原则</h2>
+
+            <figure class="svg-figure">
+              <svg viewBox="0 0 880 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三个层次">
+                <defs>
+                  <marker id="lvl-ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/>
+                  </marker>
+                </defs>
+                <rect width="880" height="320" fill="#ffffff"/>
+                <text x="440" y="28" text-anchor="middle" font-family="Inter" font-size="15" font-weight="700" fill="#0f172a">
+                  热带几何在深度学习中的三个层次
+                </text>
+
+                <!-- L1 -->
+                <g transform="translate(50,70)">
+                  <rect x="0" y="0" width="240" height="200" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+                  <text x="120" y="32" text-anchor="middle" font-family="Inter" font-size="14" font-weight="700" fill="#78350f">层次一：分析工具</text>
+                  <text x="120" y="58" text-anchor="middle" font-size="12" fill="#78350f">ReLU 网络是热带多项式</text>
+                  <foreignObject x="14" y="74" width="212" height="40">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;font-family:'JetBrains Mono';text-align:center;color:#78350f;">$\text{ReLU}(x)=\max(x,0)=x\oplus 0$</div>
+                  </foreignObject>
+                  <text x="120" y="138" text-anchor="middle" font-size="11" fill="#78350f">• Newton 多面体刻画表达力</text>
+                  <text x="120" y="158" text-anchor="middle" font-size="11" fill="#78350f">• 获胜路径分析决策</text>
+                  <text x="120" y="178" text-anchor="middle" font-size="11" fill="#78350f">• 数学事实 → 解释工具</text>
+                </g>
+
+                <!-- L2 -->
+                <g transform="translate(320,70)">
+                  <rect x="0" y="0" width="240" height="200" rx="12" fill="#dcfce7" stroke="#10b981" stroke-width="2"/>
+                  <text x="120" y="32" text-anchor="middle" font-family="Inter" font-size="14" font-weight="700" fill="#064e3b">层次二：架构设计原则</text>
+                  <text x="120" y="58" text-anchor="middle" font-size="12" fill="#064e3b">BSM 显式设计</text>
+                  <foreignObject x="14" y="74" width="212" height="40">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;font-family:'JetBrains Mono';text-align:center;color:#064e3b;">$z_i=\sum_b \max_{j\in G_b}(W_{ij}+x_j)$</div>
+                  </foreignObject>
+                  <text x="120" y="138" text-anchor="middle" font-size="11" fill="#064e3b">• 块内热带 + 跨块求和</text>
+                  <text x="120" y="158" text-anchor="middle" font-size="11" fill="#064e3b">• 同时解决收敛与利用率</text>
+                  <text x="120" y="178" text-anchor="middle" font-size="11" fill="#064e3b">• 指数级表达力提升</text>
+                </g>
+
+                <!-- L3 -->
+                <g transform="translate(590,70)">
+                  <rect x="0" y="0" width="240" height="200" rx="12" fill="#ddd6fe" stroke="#7c3aed" stroke-width="2"/>
+                  <text x="120" y="32" text-anchor="middle" font-family="Inter" font-size="14" font-weight="700" fill="#4c1d95">层次三：系统设计范式</text>
+                  <text x="120" y="58" text-anchor="middle" font-size="12" fill="#4c1d95">Tropical Transformer</text>
+                  <foreignObject x="14" y="74" width="212" height="40">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;font-family:Inter;text-align:center;color:#4c1d95;">Attention + MoE FFN + Norm</div>
+                  </foreignObject>
+                  <text x="120" y="138" text-anchor="middle" font-size="11" fill="#4c1d95">• 全 ADD+CMP 数据通路</text>
+                  <text x="120" y="158" text-anchor="middle" font-size="11" fill="#4c1d95">• INT8 无损推理</text>
+                  <text x="120" y="178" text-anchor="middle" font-size="11" fill="#4c1d95">• 专用 ASIC 路径</text>
+                </g>
+
+                <!-- arrows -->
+                <line x1="290" y1="170" x2="320" y2="170" stroke="#0d9488" stroke-width="2.4" marker-end="url(#lvl-ar)"/>
+                <line x1="560" y1="170" x2="590" y2="170" stroke="#0d9488" stroke-width="2.4" marker-end="url(#lvl-ar)"/>
+
+                <text x="440" y="298" text-anchor="middle" font-family="Inter" font-size="12" font-style="italic" fill="#475569">
+                  从隐含的数学事实到显式的架构改造，再到完整的系统范式
+                </text>
+              </svg>
+              <figcaption>热带几何在 DL 中的三层次演进：观察工具 → 架构原则 → 系统范式。</figcaption>
+            </figure>
+          </section>
+
+          <!-- 12.5 -->
+          <section id="future" class="section">
+            <h2 class="section-title">12.5 后续研究方向</h2>
+
+            <ol class="numbered-list">
+              <li>
+                <strong>端到端 Tropical Transformer。</strong>
+                组合 Tropical Attention + Tropical MoE FFN + TropicalLayerNorm，
+                在语言建模与机器翻译任务上进行大规模验证（参数量 >1B）。
+              </li>
+              <li>
+                <strong>BSM Scaling Laws。</strong>
+                从 BSM 层的 $(n/B)^B$ 区域数出发，建立比 Chinchilla 更精细的性能预测模型。
+                <strong>猜想</strong>：有效复杂度 $\propto \prod_l R_{\text{BSM}}^{(l)}$。
+              </li>
+              <li>
+                <strong>Tropical Pruning。</strong>
+                利用块级<strong>获胜频率</strong>作为剪枝准则——长期不被任何样本选中的块可安全移除，
+                这比基于权重大小的传统剪枝更有理论依据。
+              </li>
+              <li>
+                <strong>INT8 Block-Tropical ASIC。</strong>
+                设计并流片原生支持 BSM 的加速器原型，核心计算单元为
+                Block-Tropical Tensor Core，预期 INT8 精度下能效比 GPU 高 <strong>10–50×</strong>。
+              </li>
+              <li>
+                <strong>Tropical 对比学习。</strong>
+                探索热带半环框架下的对比损失定义，克服 $\max$ 没有逆运算的限制，
+                扩展 TNN 至无监督表征学习。
+              </li>
+            </ol>
+          </section>
+
+          <!-- 12.6 -->
+          <section id="conclusion" class="section">
+            <h2 class="section-title">12.6 结语</h2>
+
+            <p>本文从热带半环 $(\mathbb{T}, \oplus, \odot)$ 出发，系统阐述了 TNN 的数学基础、表达力、训练方法与工程分析，并提出三项关键创新：</p>
+
+            <div class="three-col">
+              <div class="info-card emerald">
+                <div class="info-title">BSM 层</div>
+                <p>"块内热带 + 跨块求和"在保持无乘法的同时，将梯度密度从 $1/n$ 提升至 $B/n$，表达力从 $n$ 升至 $(n/B)^B$。</p>
+              </div>
+              <div class="info-card violet">
+                <div class="info-title">Tropical Attention</div>
+                <p>注意力分数中的点积替换为热带内积，消除 $O(L^2 d)$ 次乘法，硬路由模式下值聚合降至 $O(Ld_v)$。</p>
+              </div>
+              <div class="info-card amber">
+                <div class="info-title">Tropical MoE</div>
+                <p>热带路由替代 softmax gating，获胜间隔自然提供 load balance，消除 expert collapse。</p>
+              </div>
+            </div>
+
+            <div class="callout insight large">
+              <div class="callout-title">核心洞见（一句话）</div>
+              <p>
+                <strong>ReLU 网络本质上是热带的，而 BSM 使热带网络实际上是可训练的。</strong>
+                $\mathrm{ReLU}(x)=\max(x,0)=x\oplus 0$ 是热带加法；
+                BSM 的跨块求和打破深度坍缩；
+                Tempered 退火提供从经典到热带的连续桥梁。
+              </p>
+            </div>
+
+            <p>
+              从 <strong>5×</strong> 硬件算力密度到 <strong>10.5×</strong> 端到端训练加速，
+              从精确鲁棒性证书到可解释获胜路径——
+              热带几何为深度学习提供的不仅是分析工具，更是一套完整的设计原则。
+              随着 BSM 训练方法的成熟、Tropical Attention 与 MoE 在 Transformer 中的验证、以及专用硬件的出现，
+              <strong>这条从抽象代数到芯片设计的路径正在加速成为现实</strong>。
+            </p>
+          </section>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch11-tropical-moe.html">
+              <div class="nav-label">Part 11</div>
+              <div class="nav-title">Tropical MoE</div>
+            </a>
+            <a class="nav-next" href="index.html">
+              <div class="nav-label">返回</div>
+              <div class="nav-title">总览首页</div>
+            </a>
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

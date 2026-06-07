@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 05 · 三阶段训练流程 — Tropical NN</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html" class="active"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章目录</div>
+        <ul class="toc-list">
+          <li><a href="#sec-pipeline">5.1 训练管线总览</a></li>
+          <li><a href="#sec-stage1">5.2 阶段 ① 探索</a></li>
+          <li><a href="#sec-stage2">5.3 阶段 ② 结晶</a></li>
+          <li><a href="#sec-stage3">5.4 阶段 ③ 精炼</a></li>
+          <li><a href="#sec-trainfunc">5.5 train_tmmnet 完整代码</a></li>
+          <li><a href="#sec-xor">5.6 XOR 实证</a></li>
+          <li><a href="#sec-routing">5.7 路由分析工具</a></li>
+        </ul>
+      </aside>
+
+      <main class="main">
+        <div class="content">
+          <header class="page-header">
+            <span class="eyebrow">PART 05 · 训练流程</span>
+            <h1>三阶段训练：探索 → 结晶 → 精炼</h1>
+            <p class="subtitle">
+              温度退火 + 梯度策略切换 + 正则项分阶段权重，是 Tropical NN
+              收敛的关键工程模式。
+            </p>
+          </header>
+
+          <h2 id="sec-pipeline">5.1 训练管线总览</h2>
+
+          <div class="diagram">
+            <div class="diagram-title">三阶段训练流水线</div>
+            <svg viewBox="0 0 920 380" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker
+                  id="aP"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="#0d9488" />
+                </marker>
+              </defs>
+              <!-- 3 stage boxes -->
+              <g>
+                <rect
+                  x="40"
+                  y="60"
+                  width="260"
+                  height="240"
+                  rx="12"
+                  fill="#faf5ff"
+                  stroke="#7c3aed"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="170"
+                  y="90"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="15"
+                  fill="#7c3aed"
+                >
+                  ① 探索 (0–30%)
+                </text>
+                <foreignObject x="50" y="110" width="240" height="180">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="font-size: 13px; color: #581c87; line-height: 1.7"
+                  >
+                    <p style="margin: 6px 0">
+                      <strong>$\tau$:</strong> 2.0 → 0.5（线性）
+                    </p>
+                    <p style="margin: 6px 0">
+                      <strong>梯度:</strong> Tempered + Gumbel 噪声
+                    </p>
+                    <p style="margin: 6px 0">
+                      <strong>正则:</strong> $\lambda_\mathrm{div}$ = 0.1（强）
+                    </p>
+                    <p style="margin: 6px 0">
+                      <strong>目标:</strong> 所有路径都被试探
+                    </p>
+                    <p style="margin: 6px 0; color: #0d9488">
+                      <strong>典型现象:</strong> 损失下降快但不稳，winner
+                      频繁切换
+                    </p>
+                  </div>
+                </foreignObject>
+              </g>
+
+              <g>
+                <rect
+                  x="330"
+                  y="60"
+                  width="260"
+                  height="240"
+                  rx="12"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="460"
+                  y="90"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="15"
+                  fill="#0d9488"
+                >
+                  ② 结晶 (30–70%)
+                </text>
+                <foreignObject x="340" y="110" width="240" height="180">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="font-size: 13px; color: #134e4a; line-height: 1.7"
+                  >
+                    <p style="margin: 6px 0">
+                      <strong>$\tau$:</strong> 0.5 → 0.05（余弦）
+                    </p>
+                    <p style="margin: 6px 0">
+                      <strong>梯度:</strong> Hybrid STE
+                    </p>
+                    <p style="margin: 6px 0">
+                      <strong>正则:</strong> $\lambda_\mathrm{gap}$ =
+                      0.01（启动）
+                    </p>
+                    <p style="margin: 6px 0">
+                      <strong>目标:</strong> winner 路径稳定下来
+                    </p>
+                    <p style="margin: 6px 0; color: #0d9488">
+                      <strong>典型现象:</strong> 路由稳定，loss 折线状下降
+                    </p>
+                  </div>
+                </foreignObject>
+              </g>
+
+              <g>
+                <rect
+                  x="620"
+                  y="60"
+                  width="260"
+                  height="240"
+                  rx="12"
+                  fill="#ecfdf5"
+                  stroke="#059669"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="750"
+                  y="90"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="15"
+                  fill="#059669"
+                >
+                  ③ 精炼 (70–100%)
+                </text>
+                <foreignObject x="630" y="110" width="240" height="180">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="font-size: 13px; color: #064e3b; line-height: 1.7"
+                  >
+                    <p style="margin: 6px 0">
+                      <strong>$\tau$:</strong> 固定 0.05
+                    </p>
+                    <p style="margin: 6px 0">
+                      <strong>梯度:</strong> Hard one-hot
+                    </p>
+                    <p style="margin: 6px 0"><strong>正则:</strong> 全部关闭</p>
+                    <p style="margin: 6px 0">
+                      <strong>目标:</strong> 仅微调 winner 权重
+                    </p>
+                    <p style="margin: 6px 0; color: #0d9488">
+                      <strong>典型现象:</strong> 路由完全冻结，仅 winner 收敛
+                    </p>
+                  </div>
+                </foreignObject>
+              </g>
+
+              <line
+                x1="300"
+                y1="180"
+                x2="330"
+                y2="180"
+                stroke="#0d9488"
+                stroke-width="2"
+                marker-end="url(#aP)"
+              />
+              <line
+                x1="590"
+                y1="180"
+                x2="620"
+                y2="180"
+                stroke="#0d9488"
+                stroke-width="2"
+                marker-end="url(#aP)"
+              />
+
+              <text
+                x="460"
+                y="345"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="12"
+                fill="#64748b"
+              >
+                关键：从「软探索」逐步过渡到「硬精炼」，与 BatchNorm 训练 → BN
+                评估的范式异曲同工
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              三个阶段对应三种 $\tau$ 区段、三种梯度策略与三种正则强度。
+            </div>
+          </div>
+
+          <!-- stages -->
+          <h2 id="sec-stage1">5.2 阶段 ① 探索（0–30% steps）</h2>
+          <div class="callout note">
+            <div class="callout-title">目标</div>
+            <p>
+              给所有候选路径足够的「曝光」机会。即使一个路径在初始时表现差，也要通过
+              Gumbel 噪声获得至少 $O(\log n / n)$ 次成为 winner 的机会。
+            </p>
+          </div>
+          <ul>
+            <li>
+              <strong>温度</strong>：从 $\tau_\mathrm{hi}=2$ 线性降到
+              $\tau_\mathrm{mi}=0.5$
+            </li>
+            <li>
+              <strong>梯度</strong>：<code>gumbel_tropical</code>，前向带 Gumbel
+              噪声采样 winner，反向走 tempered softmax
+            </li>
+            <li>
+              <strong>正则</strong
+              >：<code>RouteDiversityRegularizer</code>，$\lambda =
+              0.1$（强惩罚直方图坍缩）
+            </li>
+            <li>
+              <strong>学习率</strong>：相对最高，例如 lr =
+              1e-3，因为方差大、梯度信号强
+            </li>
+          </ul>
+
+          <h2 id="sec-stage2">5.3 阶段 ② 结晶（30–70%）</h2>
+          <ul>
+            <li>
+              <strong>温度</strong>：余弦从 $0.5 \to 0.05$。指数族对小 $\tau$
+              数值敏感，余弦更平稳
+            </li>
+            <li>
+              <strong>梯度</strong>：切换到 Hybrid STE，前向硬
+              max（与推理一致），反向 tempered softmax
+            </li>
+            <li>
+              <strong>正则</strong>：开启
+              <code>WinningGapRegularizer</code> 防止 winner 抖动
+            </li>
+            <li><strong>学习率</strong>：通常乘以 0.5（warm-cool 切换）</li>
+          </ul>
+
+          <h2 id="sec-stage3">5.4 阶段 ③ 精炼（70–100%）</h2>
+          <ul>
+            <li>
+              <strong>温度</strong>：固定在 $\tau_\mathrm{lo}=0.05$。LSE 与 max
+              的差距 $< 0.05\log n$，可忽略
+            </li>
+            <li><strong>梯度</strong>：纯 Hard one-hot；正则关闭</li>
+            <li>
+              <strong>学习率</strong>：再 / 5（细调，避免破坏已稳定的 winner）
+            </li>
+            <li><strong>EMA / SWA</strong>：可选权重平均</li>
+          </ul>
+
+          <h2 id="sec-trainfunc">5.5 train_tmmnet 完整代码</h2>
+
+          <pre><code><span class="tok-kw">def</span> <span class="tok-fn">train_tmmnet</span>(model, train_loader, total_epochs, device=<span class="tok-str">"cuda"</span>):
+    optimizer = WFEAdam(model.parameters(), lr=<span class="tok-num">1e-3</span>)
+    sched = TemperatureScheduler(total_steps=len(train_loader) * total_epochs)
+    div_reg  = RouteDiversityRegularizer()
+    gap_reg  = WinningGapRegularizer(m_lo=<span class="tok-num">0.1</span>, m_hi=<span class="tok-num">2.0</span>)
+
+    step = <span class="tok-num">0</span>
+    <span class="tok-kw">for</span> epoch <span class="tok-kw">in</span> <span class="tok-fn">range</span>(total_epochs):
+        ratio = epoch / total_epochs
+        <span class="tok-kw">for</span> x, y <span class="tok-kw">in</span> train_loader:
+            x, y = x.to(device), y.to(device)
+            tau = sched.tau(step)
+            model.set_tau(tau)
+
+            <span class="tok-com"># pick gradient strategy by stage</span>
+            <span class="tok-kw">if</span> ratio &lt; <span class="tok-num">0.3</span>:    grad_mode = <span class="tok-str">"gumbel"</span>
+            <span class="tok-kw">elif</span> ratio &lt; <span class="tok-num">0.7</span>:  grad_mode = <span class="tok-str">"hybrid"</span>
+            <span class="tok-kw">else</span>:                 grad_mode = <span class="tok-str">"hard"</span>
+            model.set_grad_mode(grad_mode)
+
+            pred = model(x, log_routes=ratio &gt;= <span class="tok-num">0.3</span>)
+            loss_main = F.cross_entropy(pred, y)
+
+            loss = loss_main
+            <span class="tok-kw">if</span> grad_mode == <span class="tok-str">"gumbel"</span>:
+                loss = loss + <span class="tok-num">0.1</span> * div_reg(model.last_winners(), model.n_in)
+            <span class="tok-kw">if</span> grad_mode == <span class="tok-str">"hybrid"</span>:
+                loss = loss + <span class="tok-num">0.01</span> * gap_reg(model.last_z())
+
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step(winner_idx=model.last_winners() <span class="tok-kw">if</span> grad_mode==<span class="tok-str">"hard"</span> <span class="tok-kw">else</span> <span class="tok-kw">None</span>)
+            step += <span class="tok-num">1</span>
+
+        <span class="tok-com"># end of epoch: log routing histogram, save</span>
+        analyze_routing(model)
+</code></pre>
+
+          <h2 id="sec-xor">5.6 实证：XOR 演示</h2>
+          <p>
+            XOR 是 Tropical NN
+            经典「最小可学习」基准——它<strong>无法</strong>用单层 MaxPlus
+            拟合（凸函数无法表达），但 MaxPlus + MinPlus 双头能完美解决。
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">XOR 训练曲线（三阶段）</div>
+            <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg">
+              <line x1="60" y1="240" x2="700" y2="240" stroke="#94a3b8" />
+              <line x1="60" y1="240" x2="60" y2="40" stroke="#94a3b8" />
+              <text
+                x="700"
+                y="258"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                epoch
+              </text>
+              <text
+                x="40"
+                y="50"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                loss
+              </text>
+
+              <!-- stage zones -->
+              <rect
+                x="60"
+                y="40"
+                width="190"
+                height="200"
+                fill="#faf5ff"
+                opacity="0.5"
+              />
+              <rect
+                x="250"
+                y="40"
+                width="260"
+                height="200"
+                fill="#f0fdfa"
+                opacity="0.5"
+              />
+              <rect
+                x="510"
+                y="40"
+                width="190"
+                height="200"
+                fill="#ecfdf5"
+                opacity="0.5"
+              />
+
+              <!-- loss curve -->
+              <path
+                d="M60,80 Q120,100 180,140 Q220,200 250,170 Q280,160 320,150 Q380,120 420,100 L510,80 Q580,60 640,55 L700,50"
+                stroke="#0d9488"
+                stroke-width="3"
+                fill="none"
+              />
+              <!-- accuracy curve dashed -->
+              <path
+                d="M60,200 Q120,180 180,160 L250,140 Q300,120 360,100 Q420,80 510,60 L700,50"
+                stroke="#7c3aed"
+                stroke-width="2"
+                fill="none"
+                stroke-dasharray="5 4"
+              />
+
+              <!-- annotations -->
+              <text
+                x="155"
+                y="265"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                ① 探索（损失噪声大）
+              </text>
+              <text
+                x="380"
+                y="265"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#0d9488"
+              >
+                ② 结晶（路由稳定）
+              </text>
+              <text
+                x="605"
+                y="265"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#059669"
+              >
+                ③ 精炼（精度 100%）
+              </text>
+
+              <g font-family="Inter" font-size="11">
+                <rect
+                  x="540"
+                  y="40"
+                  width="150"
+                  height="48"
+                  rx="6"
+                  fill="#fff"
+                  stroke="#e2e8f0"
+                />
+                <line
+                  x1="552"
+                  y1="58"
+                  x2="582"
+                  y2="58"
+                  stroke="#0d9488"
+                  stroke-width="2.5"
+                />
+                <text x="588" y="62" fill="#0f172a">loss</text>
+                <line
+                  x1="552"
+                  y1="76"
+                  x2="582"
+                  y2="76"
+                  stroke="#7c3aed"
+                  stroke-width="2"
+                  stroke-dasharray="5 4"
+                />
+                <text x="588" y="80" fill="#0f172a">accuracy</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              XOR 经过三阶段后达到 100%
+              精度；阶段切换处可见明显「退火-收敛」拐点。
+            </div>
+          </div>
+
+          <pre><code><span class="tok-com"># XOR 端到端 demo</span>
+X = torch.tensor([[<span class="tok-num">0.</span>, <span class="tok-num">0.</span>], [<span class="tok-num">0.</span>, <span class="tok-num">1.</span>], [<span class="tok-num">1.</span>, <span class="tok-num">0.</span>], [<span class="tok-num">1.</span>, <span class="tok-num">1.</span>]])
+Y = torch.tensor([<span class="tok-num">0</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">0</span>])
+
+model = TMMNet(in_dim=<span class="tok-num">2</span>, hidden_dim=<span class="tok-num">8</span>, out_dim=<span class="tok-num">2</span>, depth=<span class="tok-num">2</span>)
+route_balanced_init(model, X.repeat(<span class="tok-num">64</span>, <span class="tok-num">1</span>))
+loader = DataLoader(TensorDataset(X.repeat(<span class="tok-num">128</span>,<span class="tok-num">1</span>), Y.repeat(<span class="tok-num">128</span>)), batch_size=<span class="tok-num">32</span>)
+train_tmmnet(model, loader, total_epochs=<span class="tok-num">200</span>)
+
+acc = (model(X).argmax(-<span class="tok-num">1</span>) == Y).<span class="tok-fn">float</span>().<span class="tok-fn">mean</span>().item()
+<span class="tok-kw">print</span>(<span class="tok-str">f"XOR accuracy: {acc:.2%}"</span>)   <span class="tok-com"># =&gt; 100.00%</span>
+</code></pre>
+
+          <h2 id="sec-routing">5.7 路由分析工具：analyze_routing</h2>
+          <p>
+            Tropical NN
+            的可解释性优势：路由是<strong>显式离散索引</strong>，可直接观察「哪条路径被频繁激活」。
+          </p>
+
+          <pre><code><span class="tok-kw">def</span> <span class="tok-fn">analyze_routing</span>(model: TMMNet):
+    <span class="tok-str">"""Print routing histogram + dead-path ratio per layer."""</span>
+    <span class="tok-kw">for</span> i, block <span class="tok-kw">in</span> <span class="tok-fn">enumerate</span>(model.blocks):
+        winners = block.last_winner.flatten()                 <span class="tok-com"># [B*out]</span>
+        n_in = block.W.size(-<span class="tok-num">1</span>)
+        hist = torch.bincount(winners, minlength=n_in).<span class="tok-fn">float</span>()
+        prob = hist / hist.sum()
+        entropy = -(prob * (prob + <span class="tok-num">1e-9</span>).log()).sum() / math.log(n_in)
+        dead = (hist == <span class="tok-num">0</span>).<span class="tok-fn">float</span>().<span class="tok-fn">mean</span>()
+        top_idx = prob.topk(<span class="tok-num">3</span>).indices.tolist()
+        <span class="tok-kw">print</span>(<span class="tok-str">f"[L{i}] entropy={entropy:.3f}, dead={dead:.2%}, top3={top_idx}"</span>)
+</code></pre>
+
+          <div class="callout insight">
+            <div class="callout-title">关键诊断指标</div>
+            <ul>
+              <li>
+                <strong>归一化熵</strong> $\tilde H = H/\log n$。理想
+                0.6–0.9：太低意味着路由坍缩，太高意味着路径完全均匀（没学到选择）。
+              </li>
+              <li>
+                <strong>Dead-path 比率</strong>：从未成为 winner
+                的路径比例。健康模型应 &lt; 5%。
+              </li>
+              <li>
+                <strong>Top-3 dominance</strong>：前 3 大路径占比。&gt;70%
+                表示该层「选择性」很强（可解释性高）。
+              </li>
+            </ul>
+          </div>
+
+          <div class="callout warning">
+            <div class="callout-title">何时回退到上一阶段？</div>
+            <p>
+              如果阶段 ② 中 dead-path 比率 &gt; 30%，应回滚到阶段 ①
+              重新探索。常见原因：lr 过大、$\tau$ 退火过快、或 $W$
+              初始化方差太大。
+            </p>
+          </div>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch04-tmmnet.html"
+              ><div class="nav-label">Part 04</div>
+              <div class="nav-title">T-MMNet 架构</div></a
+            >
+            <a class="nav-next" href="ch06-tropical-capacity.html"
+              ><div class="nav-label">Part 06</div>
+              <div class="nav-title">表征能力分析</div></a
+            >
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

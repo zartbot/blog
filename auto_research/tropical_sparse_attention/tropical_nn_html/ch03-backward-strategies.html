@@ -1,0 +1,1130 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 03 · 反向传播：四种梯度 — Tropical NN</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html" class="active"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章目录</div>
+        <ul class="toc-list">
+          <li><a href="#sec-problem">3.1 max 不可微问题</a></li>
+          <li><a href="#sec-hard">3.2 ① Hard one-hot</a></li>
+          <li><a href="#sec-tempered">3.3 ② Tempered softmax</a></li>
+          <li><a href="#sec-gumbel">3.4 ③ Gumbel-Max</a></li>
+          <li><a href="#sec-hybrid">3.5 ④ Hybrid STE</a></li>
+          <li><a href="#sec-compare">3.6 偏差–方差对比</a></li>
+          <li><a href="#sec-pytorch">3.7 PyTorch 实现</a></li>
+        </ul>
+      </aside>
+
+      <main class="main">
+        <div class="content">
+          <header class="page-header">
+            <span class="eyebrow">PART 03 · 反向传播</span>
+            <h1>四种梯度策略</h1>
+            <p class="subtitle">
+              Hard one-hot · Tempered softmax · Gumbel-Max · Hybrid
+              STE。本章给出每种策略的数学定义、偏差–方差分析与 PyTorch 实现。
+            </p>
+          </header>
+
+          <!-- 3.1 -->
+          <h2 id="sec-problem">3.1 问题：max 不可微</h2>
+          <p>
+            MaxPlus 前向 $h = \max_i z_i$（其中 $z_i = W_i + x_i$）的真梯度是
+            one-hot 子梯度：
+          </p>
+          <p>
+            $$ \frac{\partial h}{\partial z_i} = \begin{cases} 1, & i = i^\star
+            \\ 0, & i \ne i^\star \end{cases} \qquad i^\star = \arg\max_i z_i.
+            $$
+          </p>
+          <p>
+            这意味着<strong>每次反传只有 1/n 的输入位置收到梯度</strong
+            >——大量参数永远更新不到。这就是所谓的「死权重」问题，也是 Tropical
+            NN 训练的核心难题。
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">Hard 梯度的稀疏路径</div>
+            <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker
+                  id="bArr"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="#e11d48" />
+                </marker>
+              </defs>
+              <!-- 5 paths -->
+              <g stroke="#cbd5e1" stroke-width="1.5">
+                <line x1="80" y1="40" x2="680" y2="110" />
+                <line x1="80" y1="80" x2="680" y2="110" />
+                <line x1="80" y1="120" x2="680" y2="110" />
+                <line x1="80" y1="160" x2="680" y2="110" />
+              </g>
+              <!-- winner path -->
+              <line
+                x1="80"
+                y1="120"
+                x2="680"
+                y2="110"
+                stroke="#0d9488"
+                stroke-width="3"
+              />
+              <!-- gradient back -->
+              <line
+                x1="680"
+                y1="110"
+                x2="80"
+                y2="120"
+                stroke="#e11d48"
+                stroke-width="3"
+                stroke-dasharray="6 4"
+                marker-end="url(#bArr)"
+              />
+
+              <!-- nodes -->
+              <g>
+                <circle cx="80" cy="40" r="14" fill="#fff" stroke="#94a3b8" />
+                <text x="80" y="44" text-anchor="middle" font-size="11">
+                  x₁
+                </text>
+                <circle cx="80" cy="80" r="14" fill="#fff" stroke="#94a3b8" />
+                <text x="80" y="84" text-anchor="middle" font-size="11">
+                  x₂
+                </text>
+                <circle cx="80" cy="120" r="16" fill="#0d9488" />
+                <text
+                  x="80"
+                  y="125"
+                  text-anchor="middle"
+                  font-size="11"
+                  fill="#fff"
+                  font-weight="700"
+                >
+                  x₃
+                </text>
+                <circle cx="80" cy="160" r="14" fill="#fff" stroke="#94a3b8" />
+                <text x="80" y="164" text-anchor="middle" font-size="11">
+                  x₄
+                </text>
+
+                <rect
+                  x="660"
+                  y="80"
+                  width="40"
+                  height="60"
+                  rx="8"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                />
+                <text
+                  x="680"
+                  y="115"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#0d9488"
+                >
+                  max
+                </text>
+              </g>
+
+              <text
+                x="380"
+                y="195"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="12"
+                fill="#0d9488"
+              >
+                前向：仅 winner 通路（teal 实线）
+              </text>
+              <text
+                x="380"
+                y="212"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="12"
+                fill="#e11d48"
+              >
+                反向：仅 winner 收到梯度（rose 虚线）
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              Hard 反传的稀疏性：n 条候选路径只有 1
+              条参与训练，导致大量权重「冻结」。
+            </div>
+          </div>
+
+          <!-- 3.2 Hard -->
+          <h2 id="sec-hard">3.2 ① Hard one-hot 梯度</h2>
+          <div class="callout definition">
+            <div class="callout-title">定义 3.1</div>
+            <p>
+              $$ \nabla^{\mathrm{Hard}}_i \;=\; \mathbb{1}\{i = i^\star\} \cdot
+              \nabla h, \qquad i^\star = \arg\max_i z_i. $$
+            </p>
+            <p>
+              本质就是把 max 视为 selector：前向选
+              winner，反向把上游梯度<strong>原样</strong>送回 winner 路径。
+            </p>
+          </div>
+
+          <div class="two-col">
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-emerald)"
+            >
+              <h4>✔ 优点</h4>
+              <ul>
+                <li><strong>无偏</strong>：等于 max 的真子梯度</li>
+                <li>计算 O(1)：只更新一个位置</li>
+                <li>稀疏内存：反传中只需一个索引</li>
+              </ul>
+            </div>
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-rose)"
+            >
+              <h4>✘ 缺点</h4>
+              <ul>
+                <li>1/n 稀疏 → 死权重严重</li>
+                <li>路径切换不连续：参数一旦变更，winner 跳变，loss 不平滑</li>
+                <li>无法摆脱<strong>初始 winner</strong> 的局部最优</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 3.3 Tempered -->
+          <h2 id="sec-tempered">3.3 ② Tempered softmax 梯度</h2>
+          <div class="callout definition">
+            <div class="callout-title">定义 3.2</div>
+            <p>
+              设前向用 LSE 软化：$h = \tau \log \sum_i
+              e^{z_i/\tau}$。其严格梯度为
+            </p>
+            <p>
+              $$ \nabla^{\mathrm{Tempered}}_i \;=\;
+              \operatorname{softmax}_\tau(\mathbf{z})_i \;=\;
+              \frac{e^{z_i/\tau}}{\sum_j e^{z_j/\tau}}. $$
+            </p>
+            <p>
+              这是一个全 $n$ 维稠密分布，所有路径都按"接近 winner
+              的程度"按比例更新。
+            </p>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">温度 $\tau$ 控制路由分布的"软硬"</div>
+            <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+              <!-- three sub-bar-charts for tau = 0.05, 0.5, 2.0 -->
+              <g font-family="Inter" font-size="11" fill="#64748b">
+                <!-- tau small -->
+                <text
+                  x="120"
+                  y="24"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#0d9488"
+                >
+                  $\tau = 0.05$ (硬)
+                </text>
+                <line x1="20" y1="200" x2="220" y2="200" stroke="#94a3b8" />
+                <rect x="30" y="195" width="32" height="5" fill="#cbd5e1" />
+                <rect x="70" y="190" width="32" height="10" fill="#cbd5e1" />
+                <rect x="110" y="60" width="32" height="140" fill="#0d9488" />
+                <rect x="150" y="190" width="32" height="10" fill="#cbd5e1" />
+                <rect x="190" y="195" width="32" height="5" fill="#cbd5e1" />
+                <text x="120" y="220" text-anchor="middle">≈ one-hot</text>
+              </g>
+              <g font-family="Inter" font-size="11" fill="#64748b">
+                <!-- tau medium -->
+                <text
+                  x="380"
+                  y="24"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#0d9488"
+                >
+                  $\tau = 0.5$ (软)
+                </text>
+                <line x1="280" y1="200" x2="480" y2="200" stroke="#94a3b8" />
+                <rect x="290" y="170" width="32" height="30" fill="#5eead4" />
+                <rect x="330" y="140" width="32" height="60" fill="#2dd4bf" />
+                <rect x="370" y="80" width="32" height="120" fill="#0d9488" />
+                <rect x="410" y="135" width="32" height="65" fill="#2dd4bf" />
+                <rect x="450" y="170" width="32" height="30" fill="#5eead4" />
+                <text x="380" y="220" text-anchor="middle">渐进分布</text>
+              </g>
+              <g font-family="Inter" font-size="11" fill="#64748b">
+                <!-- tau large -->
+                <text
+                  x="640"
+                  y="24"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#0d9488"
+                >
+                  $\tau = 2.0$ (近均匀)
+                </text>
+                <line x1="540" y1="200" x2="740" y2="200" stroke="#94a3b8" />
+                <rect x="550" y="135" width="32" height="65" fill="#99f6e4" />
+                <rect x="590" y="125" width="32" height="75" fill="#99f6e4" />
+                <rect x="630" y="115" width="32" height="85" fill="#5eead4" />
+                <rect x="670" y="125" width="32" height="75" fill="#99f6e4" />
+                <rect x="710" y="135" width="32" height="65" fill="#99f6e4" />
+                <text x="640" y="220" text-anchor="middle">≈ uniform</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              $\tau$ 越小越逼近 hard one-hot；$\tau$ 越大越接近 1/n
+              均匀分布。整段范围从「精确无偏的稀疏」过渡到「稠密但有偏」。
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-emerald)"
+            >
+              <h4>✔ 优点</h4>
+              <ul>
+                <li>稠密梯度 → 所有路径同时学习</li>
+                <li>处处可微，loss 曲面光滑</li>
+                <li>$\tau$ 是探索 / 利用旋钮</li>
+              </ul>
+            </div>
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-rose)"
+            >
+              <h4>✘ 缺点</h4>
+              <ul>
+                <li><strong>有偏</strong>：与硬 max 不一致</li>
+                <li>$\tau$ 大时梯度被「稀释」，方差变低但学不到 winner</li>
+                <li>训练—推理不一致：推理用硬 max，训练用 LSE</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 3.4 Gumbel -->
+          <h2 id="sec-gumbel">3.4 ③ Gumbel-Max 反传（随机化）</h2>
+          <p>
+            引入独立同分布的 Gumbel 噪声 $g_i \sim \operatorname{Gumbel}(0,
+            1)$，则
+          </p>
+          <p>
+            $$ \arg\max_i (z_i + g_i) \;\sim\;
+            \operatorname{Categorical}\!\bigl(\operatorname{softmax}(\mathbf{z})\bigr).
+            $$
+          </p>
+          <p>
+            这是
+            <strong>Gumbel-Max trick</strong>
+            的核心：用一次随机扰动把概率采样转化为 argmax。配合 softmax 形成
+            Gumbel-Softmax：
+          </p>
+
+          <div class="callout definition">
+            <div class="callout-title">定义 3.3（Gumbel-Softmax）</div>
+            <p>
+              $$ y_i \;=\; \frac{\exp\bigl((z_i + g_i)/\tau\bigr)}{\sum_j
+              \exp\bigl((z_j + g_j)/\tau\bigr)}. $$
+            </p>
+            <p>
+              当 $\tau \to 0$，$\mathbf{y}$ 变为 one-hot，但 winner 由<strong
+                >带噪</strong
+              >
+              argmax 决定。这等价于<strong>从真后验采样</strong>。
+            </p>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">Gumbel 噪声扰动 → 多样化 winner</div>
+            <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+              <!-- bars: original z -->
+              <g font-family="Inter" font-size="11" fill="#64748b">
+                <text
+                  x="100"
+                  y="24"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#334155"
+                >
+                  原 logits z
+                </text>
+                <line x1="20" y1="200" x2="180" y2="200" stroke="#94a3b8" />
+                <rect x="30" y="160" width="20" height="40" fill="#cbd5e1" />
+                <rect x="60" y="120" width="20" height="80" fill="#cbd5e1" />
+                <rect x="90" y="80" width="20" height="120" fill="#0d9488" />
+                <rect x="120" y="100" width="20" height="100" fill="#cbd5e1" />
+                <rect x="150" y="150" width="20" height="50" fill="#cbd5e1" />
+                <text x="100" y="220" text-anchor="middle">winner = i₃</text>
+              </g>
+              <text
+                x="200"
+                y="138"
+                font-family="Inter"
+                font-size="14"
+                font-weight="700"
+                fill="#7c3aed"
+              >
+                +
+              </text>
+              <!-- Gumbel noise -->
+              <g font-family="Inter" font-size="11" fill="#64748b">
+                <text
+                  x="320"
+                  y="24"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#7c3aed"
+                >
+                  Gumbel 噪声 g
+                </text>
+                <line x1="240" y1="140" x2="400" y2="140" stroke="#94a3b8" />
+                <rect x="250" y="110" width="20" height="30" fill="#a78bfa" />
+                <rect x="280" y="160" width="20" height="20" fill="#a78bfa" />
+                <rect x="310" y="120" width="20" height="20" fill="#a78bfa" />
+                <rect x="340" y="80" width="20" height="60" fill="#a78bfa" />
+                <rect x="370" y="155" width="20" height="20" fill="#a78bfa" />
+                <text x="320" y="220" text-anchor="middle">
+                  $g_i\sim$ Gumbel(0,1)
+                </text>
+              </g>
+              <text
+                x="420"
+                y="138"
+                font-family="Inter"
+                font-size="14"
+                font-weight="700"
+                fill="#7c3aed"
+              >
+                ⇒
+              </text>
+              <!-- result -->
+              <g font-family="Inter" font-size="11" fill="#64748b">
+                <text
+                  x="540"
+                  y="24"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#0d9488"
+                >
+                  扰动后 z+g
+                </text>
+                <line x1="460" y1="200" x2="620" y2="200" stroke="#94a3b8" />
+                <rect x="470" y="150" width="20" height="50" fill="#cbd5e1" />
+                <rect x="500" y="130" width="20" height="70" fill="#cbd5e1" />
+                <rect x="530" y="80" width="20" height="120" fill="#cbd5e1" />
+                <rect x="560" y="60" width="20" height="140" fill="#0d9488" />
+                <rect x="590" y="160" width="20" height="40" fill="#cbd5e1" />
+                <text x="540" y="220" text-anchor="middle">
+                  winner 跳到 i₄ ★
+                </text>
+              </g>
+
+              <!-- legend -->
+              <g font-family="Inter" font-size="11" fill="#0f172a">
+                <rect
+                  x="650"
+                  y="100"
+                  width="100"
+                  height="60"
+                  rx="6"
+                  fill="#fff"
+                  stroke="#e2e8f0"
+                />
+                <text
+                  x="700"
+                  y="120"
+                  text-anchor="middle"
+                  font-weight="700"
+                  fill="#7c3aed"
+                >
+                  本质：
+                </text>
+                <text x="700" y="138" text-anchor="middle">把 argmax</text>
+                <text x="700" y="152" text-anchor="middle">变成采样</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              Gumbel 噪声让 argmax 以 $\operatorname{softmax}(z)$
+              的概率采样到不同 winner，破除「初始 winner 锁死」陷阱。
+            </div>
+          </div>
+
+          <div class="callout insight">
+            <div class="callout-title">
+              为什么 Tropical NN 特别需要 Gumbel？
+            </div>
+            <p>
+              纯 Hard 反传只能更新当前 winner 路径，<strong
+                >非 winner 永远学不到</strong
+              >。Gumbel-Max 通过随机扰动让训练前期所有路径都有机会成为
+              winner，<strong>用<em>采样</em>替代<em>固定</em></strong
+              >，是缓解死权重最有效的工具。当 $\tau$ 退火到 0 时，自然过渡到
+              hard。
+            </p>
+          </div>
+
+          <!-- 3.5 Hybrid STE -->
+          <h2 id="sec-hybrid">3.5 ④ Hybrid STE（前向硬 + 反向软）</h2>
+          <p>
+            Straight-Through Estimator (STE) 思路：<strong
+              >前向用真硬 max（与推理一致），反向用 tempered softmax
+              替代不可微梯度</strong
+            >。这种"前后不一致"的 trick 在量化训练中已被广泛验证。
+          </p>
+
+          <div class="callout definition">
+            <div class="callout-title">定义 3.4</div>
+            <p>定义自定义 autograd 函数 $\mathrm{HybridTrop}$：</p>
+            <ul>
+              <li>
+                <strong>前向</strong>：$h = \max_i z_i$（无偏，与推理一致）
+              </li>
+              <li>
+                <strong>反向</strong>：$\dfrac{\partial h}{\partial z_i} :=
+                \operatorname{softmax}_\tau(\mathbf{z})_i$（稠密，可微）
+              </li>
+            </ul>
+            <p>
+              这种"双轨"实现把 hard 的<strong>前向无偏</strong>和 tempered
+              的<strong>反向稠密</strong>结合起来，是工业级 Tropical NN
+              的<em>主力梯度</em>。
+            </p>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">Hybrid STE 数据流</div>
+            <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <marker
+                  id="fwArr"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="#0d9488" />
+                </marker>
+                <marker
+                  id="bwArr"
+                  viewBox="0 0 10 10"
+                  refX="9"
+                  refY="5"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto-start-reverse"
+                >
+                  <path d="M0,0 L10,5 L0,10 z" fill="#e11d48" />
+                </marker>
+              </defs>
+
+              <!-- input -->
+              <g>
+                <circle cx="60" cy="120" r="22" fill="#fff" stroke="#94a3b8" />
+                <text x="60" y="125" text-anchor="middle" font-size="13">
+                  z
+                </text>
+              </g>
+              <!-- forward: hard max -->
+              <g>
+                <rect
+                  x="180"
+                  y="40"
+                  width="200"
+                  height="80"
+                  rx="10"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="280"
+                  y="68"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="14"
+                  fill="#0d9488"
+                >
+                  前向：硬 max
+                </text>
+                <foreignObject x="190" y="80" width="180" height="36">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="font-size: 13px; color: #134e4a; text-align: center"
+                  >
+                    $h = \max_i z_i$
+                  </div>
+                </foreignObject>
+              </g>
+              <!-- backward: tempered softmax -->
+              <g>
+                <rect
+                  x="180"
+                  y="140"
+                  width="200"
+                  height="80"
+                  rx="10"
+                  fill="#fff1f2"
+                  stroke="#e11d48"
+                  stroke-width="1.5"
+                />
+                <text
+                  x="280"
+                  y="168"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="14"
+                  fill="#e11d48"
+                >
+                  反向：tempered softmax
+                </text>
+                <foreignObject x="190" y="180" width="180" height="36">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="font-size: 13px; color: #9f1239; text-align: center"
+                  >
+                    $\frac{\partial h}{\partial z_i} :=
+                    \operatorname{softmax}_\tau(z)_i$
+                  </div>
+                </foreignObject>
+              </g>
+
+              <!-- output / gradient -->
+              <g>
+                <circle cx="500" cy="80" r="22" fill="#0d9488" />
+                <text
+                  x="500"
+                  y="85"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#fff"
+                >
+                  h
+                </text>
+                <circle cx="500" cy="180" r="22" fill="#e11d48" />
+                <text
+                  x="500"
+                  y="185"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="11"
+                  fill="#fff"
+                >
+                  ∇z
+                </text>
+              </g>
+
+              <!-- arrows -->
+              <line
+                x1="84"
+                y1="115"
+                x2="180"
+                y2="80"
+                stroke="#0d9488"
+                stroke-width="2"
+                marker-end="url(#fwArr)"
+              />
+              <line
+                x1="380"
+                y1="80"
+                x2="478"
+                y2="80"
+                stroke="#0d9488"
+                stroke-width="2"
+                marker-end="url(#fwArr)"
+              />
+              <line
+                x1="478"
+                y1="180"
+                x2="380"
+                y2="180"
+                stroke="#e11d48"
+                stroke-width="2"
+                marker-end="url(#bwArr)"
+              />
+              <line
+                x1="180"
+                y1="180"
+                x2="84"
+                y2="125"
+                stroke="#e11d48"
+                stroke-width="2"
+                marker-end="url(#bwArr)"
+              />
+
+              <text
+                x="640"
+                y="100"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#0d9488"
+              >
+                推理一致
+              </text>
+              <text
+                x="640"
+                y="115"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#0d9488"
+              >
+                无偏
+              </text>
+              <text
+                x="640"
+                y="200"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#e11d48"
+              >
+                稠密梯度
+              </text>
+              <text
+                x="640"
+                y="215"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#e11d48"
+              >
+                可微
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              前向走 teal 路径（硬 max）；反向把上游梯度乘以 tempered softmax
+              后送回。简单、有效、稳健。
+            </div>
+          </div>
+
+          <!-- 3.6 比较 -->
+          <h2 id="sec-compare">3.6 偏差–方差对比</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>策略</th>
+                  <th>前向</th>
+                  <th>反向</th>
+                  <th>偏差</th>
+                  <th>方差</th>
+                  <th>稀疏度</th>
+                  <th>推理一致</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="pill">Hard</span></td>
+                  <td>max</td>
+                  <td>one-hot</td>
+                  <td>0（子梯度）</td>
+                  <td>0</td>
+                  <td>1/n</td>
+                  <td>✓</td>
+                </tr>
+                <tr>
+                  <td><span class="pill emerald">Tempered</span></td>
+                  <td>LSE</td>
+                  <td>softmax_τ</td>
+                  <td>$\le \tau\log n$</td>
+                  <td>0</td>
+                  <td>稠密</td>
+                  <td>✗</td>
+                </tr>
+                <tr>
+                  <td><span class="pill violet">Gumbel</span></td>
+                  <td>(z+g) → max</td>
+                  <td>softmax_τ</td>
+                  <td>0（期望意义）</td>
+                  <td>高</td>
+                  <td>1/n（采样）</td>
+                  <td>~</td>
+                </tr>
+                <tr>
+                  <td><span class="pill amber">Hybrid STE</span></td>
+                  <td>max</td>
+                  <td>softmax_τ</td>
+                  <td>有（替身）</td>
+                  <td>0</td>
+                  <td>稠密</td>
+                  <td>✓</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">四种策略在偏差–方差–稀疏度的权衡</div>
+            <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg">
+              <!-- triangle radar -->
+              <line x1="380" y1="40" x2="160" y2="220" stroke="#cbd5e1" />
+              <line x1="380" y1="40" x2="600" y2="220" stroke="#cbd5e1" />
+              <line x1="160" y1="220" x2="600" y2="220" stroke="#cbd5e1" />
+
+              <!-- inner triangle layers -->
+              <polygon
+                points="380,90 250,200 510,200"
+                fill="none"
+                stroke="#e2e8f0"
+              />
+              <polygon
+                points="380,140 320,210 440,210"
+                fill="none"
+                stroke="#e2e8f0"
+              />
+
+              <!-- corners labels -->
+              <text
+                x="380"
+                y="30"
+                text-anchor="middle"
+                font-family="Inter"
+                font-weight="700"
+                font-size="13"
+                fill="#7c3aed"
+              >
+                无偏
+              </text>
+              <text
+                x="150"
+                y="240"
+                text-anchor="middle"
+                font-family="Inter"
+                font-weight="700"
+                font-size="13"
+                fill="#0d9488"
+              >
+                低方差
+              </text>
+              <text
+                x="610"
+                y="240"
+                text-anchor="middle"
+                font-family="Inter"
+                font-weight="700"
+                font-size="13"
+                fill="#d97706"
+              >
+                稠密梯度
+              </text>
+
+              <!-- 4 polygons -->
+              <polygon
+                points="380,55 200,215 320,215"
+                fill="none"
+                stroke="#0d9488"
+                stroke-width="2"
+              />
+              <!-- Hard: 高无偏, 低方差, 低稠密 -->
+              <polygon
+                points="380,140 240,205 580,210"
+                fill="none"
+                stroke="#059669"
+                stroke-width="2"
+              />
+              <!-- Tempered: 中偏, 低方差, 高稠密 -->
+              <polygon
+                points="380,60 320,210 380,210"
+                fill="none"
+                stroke="#7c3aed"
+                stroke-width="2"
+                stroke-dasharray="5 4"
+              />
+              <!-- Gumbel -->
+              <polygon
+                points="380,120 200,215 580,210"
+                fill="none"
+                stroke="#d97706"
+                stroke-width="2.5"
+              />
+              <!-- Hybrid STE -->
+
+              <!-- legend -->
+              <g font-family="Inter" font-size="11">
+                <rect
+                  x="40"
+                  y="60"
+                  width="100"
+                  height="80"
+                  rx="6"
+                  fill="#fff"
+                  stroke="#e2e8f0"
+                />
+                <line
+                  x1="50"
+                  y1="75"
+                  x2="80"
+                  y2="75"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                />
+                <text x="86" y="79" fill="#0f172a">Hard</text>
+                <line
+                  x1="50"
+                  y1="93"
+                  x2="80"
+                  y2="93"
+                  stroke="#059669"
+                  stroke-width="2"
+                />
+                <text x="86" y="97" fill="#0f172a">Tempered</text>
+                <line
+                  x1="50"
+                  y1="111"
+                  x2="80"
+                  y2="111"
+                  stroke="#7c3aed"
+                  stroke-width="2"
+                  stroke-dasharray="5 4"
+                />
+                <text x="86" y="115" fill="#0f172a">Gumbel</text>
+                <line
+                  x1="50"
+                  y1="129"
+                  x2="80"
+                  y2="129"
+                  stroke="#d97706"
+                  stroke-width="2.5"
+                />
+                <text x="86" y="133" fill="#0f172a">Hybrid STE</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              三个属性互相制约：Hybrid
+              STE（amber）兼顾「无偏前向」和「稠密反向」，是综合最优；Gumbel
+              在探索期最强但方差大。
+            </div>
+          </div>
+
+          <h3>三阶段策略组合</h3>
+          <div class="three-col">
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-violet)"
+            >
+              <h4>阶段 1 · 探索</h4>
+              <p style="font-size: 13px">
+                Tempered (大 $\tau$) + Gumbel 采样。所有路径都被探索，winner
+                不固定。
+              </p>
+            </div>
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-teal)"
+            >
+              <h4>阶段 2 · 结晶</h4>
+              <p style="font-size: 13px">
+                Hybrid STE。前向硬 max 收敛 winner，反向继续给非 winner
+                微调机会。
+              </p>
+            </div>
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-emerald)"
+            >
+              <h4>阶段 3 · 精炼</h4>
+              <p style="font-size: 13px">
+                Hard (小 $\tau$ 或纯硬)。winner 已稳定，仅微调 winner 路径。
+              </p>
+            </div>
+          </div>
+
+          <!-- 3.7 PyTorch -->
+          <h2 id="sec-pytorch">3.7 PyTorch 实现：HybridTropicalFunction</h2>
+          <pre><code><span class="tok-kw">class</span> <span class="tok-cls">HybridTropicalFunction</span>(torch.autograd.Function):
+    <span class="tok-str">"""Forward: hard max | Backward: tempered softmax."""</span>
+
+    <span class="tok-kw">@staticmethod</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(ctx, z, tau):
+        <span class="tok-com"># z: [B, out, in] = W + x</span>
+        h, idx = z.max(dim=-<span class="tok-num">1</span>)               <span class="tok-com"># hard max</span>
+        ctx.save_for_backward(z, idx)
+        ctx.tau = tau
+        <span class="tok-kw">return</span> h
+
+    <span class="tok-kw">@staticmethod</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">backward</span>(ctx, grad_out):
+        z, idx = ctx.saved_tensors
+        tau = ctx.tau
+        <span class="tok-com"># tempered softmax (numerically stable)</span>
+        soft = F.softmax(z / tau, dim=-<span class="tok-num">1</span>)         <span class="tok-com"># [B, out, in]</span>
+        grad_z = grad_out.unsqueeze(-<span class="tok-num">1</span>) * soft    <span class="tok-com"># dense back-prop</span>
+        <span class="tok-kw">return</span> grad_z, <span class="tok-kw">None</span>
+
+
+<span class="tok-kw">def</span> <span class="tok-fn">hybrid_tropical</span>(z, tau=<span class="tok-num">1.0</span>):
+    <span class="tok-kw">return</span> HybridTropicalFunction.apply(z, tau)
+</code></pre>
+
+          <pre><code><span class="tok-com"># Gumbel-softmax variant</span>
+<span class="tok-kw">def</span> <span class="tok-fn">gumbel_tropical</span>(z, tau=<span class="tok-num">1.0</span>):
+    g = -torch.log(-torch.log(torch.rand_like(z) + <span class="tok-num">1e-9</span>) + <span class="tok-num">1e-9</span>)  <span class="tok-com"># Gumbel(0,1)</span>
+    z_perturbed = z + g
+    soft = F.softmax(z_perturbed / tau, dim=-<span class="tok-num">1</span>)
+    hard = torch.zeros_like(soft).scatter_(-<span class="tok-num">1</span>, z_perturbed.argmax(dim=-<span class="tok-num">1</span>, keepdim=<span class="tok-kw">True</span>), <span class="tok-num">1.0</span>)
+    <span class="tok-com"># Straight-through: hard forward, soft backward</span>
+    <span class="tok-kw">return</span> (hard - soft).detach() + soft     <span class="tok-com"># trick</span>
+</code></pre>
+
+          <div class="callout warning">
+            <div class="callout-title">实现陷阱</div>
+            <ul>
+              <li>
+                Hybrid 反传中务必用 <code>F.softmax</code> 而非手写
+                <code>exp/sum</code>，PyTorch 内部 LSE 稳定；
+              </li>
+              <li>$\tau$ 必须 detach 或作为参数显式管理，否则会被反传影响；</li>
+              <li>
+                Gumbel-softmax 中 STE 形式
+                <code>(hard - soft).detach() + soft</code> 是标准技巧，前向严格
+                one-hot，反向走 soft；
+              </li>
+              <li>
+                大 batch 时务必使用 <code>F.log_softmax</code> 然后
+                <code>.exp()</code>，避免在 attention/MoE 路由中浮点误差累积。
+              </li>
+            </ul>
+          </div>
+
+          <div class="callout insight">
+            <div class="callout-title">小结</div>
+            <p>
+              四种梯度策略本质上都是「在偏差–方差–稀疏度三角形里选位置」。Tropical
+              NN 的实战训练通常组合使用：探索期 Gumbel，主体 Hybrid STE，收敛期
+              Hard。下一章 T-MMNet 把这些梯度模板编织进可训练架构。
+            </p>
+          </div>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch02-forward-layers.html"
+              ><div class="nav-label">Part 02</div>
+              <div class="nav-title">前向传播：四种层</div></a
+            >
+            <a class="nav-next" href="ch04-tmmnet.html"
+              ><div class="nav-label">Part 04</div>
+              <div class="nav-title">T-MMNet 架构</div></a
+            >
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

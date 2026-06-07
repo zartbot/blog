@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 08 · 大规模训练 — Tropical NN</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html"
+          ><div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div></a
+        >
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html" class="active"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章目录</div>
+        <ul class="toc-list">
+          <li><a href="#sec-comm">8.1 分布式通信量</a></li>
+          <li><a href="#sec-mixed">8.2 混合精度</a></li>
+          <li><a href="#sec-scaling">8.3 Scaling Laws</a></li>
+          <li><a href="#sec-hardware">8.4 硬件实现路径</a></li>
+        </ul>
+      </aside>
+
+      <main class="main">
+        <div class="content">
+          <header class="page-header">
+            <span class="eyebrow">PART 08 · 大规模训练</span>
+            <h1>Tropical NN 的大规模化</h1>
+            <p class="subtitle">
+              从单 GPU 走向千卡集群：通信量分析、混合精度策略、Scaling Laws
+              与硬件路径。
+            </p>
+          </header>
+
+          <h2 id="sec-comm">8.1 分布式通信量</h2>
+          <p>
+            大规模训练中，AllReduce 通信量决定了横向扩展上限。Tropical NN
+            在<strong>反向阶段</strong>具备天然的稀疏优势：
+          </p>
+
+          <div class="callout note">
+            <div class="callout-title">梯度稀疏度</div>
+            <p>
+              Hard 反传时，每个 batch 上每个参数只有 $O(1/n)$
+              概率收到非零梯度。可<strong>仅同步索引和值</strong>：
+            </p>
+            <p>
+              $$ \mathrm{Comm}_\mathrm{TNN} \;=\; B m \cdot (\log_2 n +
+              32)\;\mathrm{bits} \;\ll\; B m n \cdot 32 \;=\;
+              \mathrm{Comm}_\mathrm{DNN}. $$
+            </p>
+            <p>当 $n=1024$ 时，通信量节省约 <strong>100×</strong>。</p>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">通信量随宽度 n 的变化（log-log）</div>
+            <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+              <line x1="60" y1="200" x2="700" y2="200" stroke="#94a3b8" />
+              <line x1="60" y1="200" x2="60" y2="40" stroke="#94a3b8" />
+              <text
+                x="700"
+                y="220"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#64748b"
+              >
+                log n
+              </text>
+              <text
+                x="40"
+                y="50"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#64748b"
+              >
+                log Comm
+              </text>
+
+              <!-- DNN: O(n) -->
+              <path
+                d="M60,180 L700,50"
+                stroke="#7c3aed"
+                stroke-width="2.5"
+                fill="none"
+              />
+              <text
+                x="640"
+                y="62"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                DNN: O(n)
+              </text>
+
+              <!-- TNN: O(log n) -->
+              <path
+                d="M60,180 Q200,170 400,160 Q550,150 700,145"
+                stroke="#0d9488"
+                stroke-width="2.5"
+                fill="none"
+              />
+              <text
+                x="640"
+                y="135"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#0d9488"
+              >
+                TNN: O(log n)
+              </text>
+
+              <!-- crossover annotation -->
+              <line
+                x1="220"
+                y1="40"
+                x2="220"
+                y2="200"
+                stroke="#cbd5e1"
+                stroke-dasharray="3 3"
+              />
+              <text
+                x="220"
+                y="35"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                n = 64 临界
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              小宽度时通信差距不大；当 $n \ge 64$ 时 TNN
+              的稀疏优势开始显著，1024 时差距约 100×。
+            </div>
+          </div>
+
+          <h2 id="sec-mixed">8.2 混合精度策略</h2>
+          <p>
+            Tropical 中没有 mul，<strong
+              >FP16 / BF16 误差累积模式与 DNN 不同</strong
+            >。关键观察：
+          </p>
+          <ul>
+            <li>
+              $\max(a, b)$ 在 FP16 下<strong>无精度损失</strong>（仅比较）。
+            </li>
+            <li>$a + b$ 在 FP16 下可能损失，但范围有限。</li>
+            <li>LSE 中的 $\exp/\log$ 必须 FP32（否则下溢）。</li>
+          </ul>
+
+          <div class="callout warning">
+            <div class="callout-title">推荐混合精度配方</div>
+            <ul>
+              <li><strong>权重 W</strong>：BF16</li>
+              <li><strong>$z = W + x$（前向 max）</strong>：BF16</li>
+              <li><strong>LSE / softmax</strong>：FP32（小段）</li>
+              <li><strong>损失 + 梯度累积</strong>：FP32 master copy</li>
+            </ul>
+            <p>显存比 DNN BF16/FP32 混合再省 ~20%。</p>
+          </div>
+
+          <h2 id="sec-scaling">8.3 Scaling Laws（猜想）</h2>
+          <p>
+            对 DNN 已知 Chinchilla scaling: $L \propto N^{-\alpha}
+            D^{-\beta}$（$N$=参数数，$D$=数据量）。对 Tropical
+            NN，<strong>有效参数数</strong>受路径数限制，预计 scaling
+            指数<strong>更陡</strong>（每个权重利用率更高）。
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">Scaling 曲线对比（猜想）</div>
+            <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+              <line x1="60" y1="200" x2="700" y2="200" stroke="#94a3b8" />
+              <line x1="60" y1="200" x2="60" y2="40" stroke="#94a3b8" />
+              <text
+                x="700"
+                y="220"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#64748b"
+              >
+                log N
+              </text>
+              <text
+                x="40"
+                y="50"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#64748b"
+              >
+                log Loss
+              </text>
+
+              <!-- DNN -->
+              <path
+                d="M60,80 L700,170"
+                stroke="#7c3aed"
+                stroke-width="2.5"
+                fill="none"
+              />
+              <text
+                x="640"
+                y="180"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                DNN α=0.34
+              </text>
+              <!-- TNN -->
+              <path
+                d="M60,80 L700,150"
+                stroke="#0d9488"
+                stroke-width="2.5"
+                fill="none"
+                stroke-dasharray="5 4"
+              />
+              <text
+                x="640"
+                y="160"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#0d9488"
+              >
+                TNN α=0.40 (猜)
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              猜想：TNN scaling
+              指数更陡，因为参数利用率高。但需要大规模实证（目前文献尚缺）。
+            </div>
+          </div>
+
+          <h2 id="sec-hardware">8.4 硬件实现路径</h2>
+
+          <div class="three-col">
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-teal)"
+            >
+              <h4>① 数字 ASIC</h4>
+              <p style="font-size: 13px">
+                用比较器树替换 MAC 阵列。面积省 ~3×；可集成于 NPU 子模块。
+              </p>
+            </div>
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-violet)"
+            >
+              <h4>② 神经形态</h4>
+              <p style="font-size: 13px">
+                脉冲神经元的 winner-take-all 天然就是 max。Loihi / TrueNorth
+                已有相似思路。
+              </p>
+            </div>
+            <div
+              class="col-card"
+              style="border-top: 3px solid var(--accent-amber)"
+            >
+              <h4>③ 光学计算</h4>
+              <p style="font-size: 13px">
+                光强叠加 = max 候选；强度比较器替代 photodetector。能耗潜力
+                100×。
+              </p>
+            </div>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">三种硬件路径示意</div>
+            <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg">
+              <!-- ASIC -->
+              <g>
+                <rect
+                  x="20"
+                  y="40"
+                  width="220"
+                  height="160"
+                  rx="10"
+                  fill="#f0fdfa"
+                  stroke="#0d9488"
+                />
+                <text
+                  x="130"
+                  y="65"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#0d9488"
+                >
+                  数字 ASIC
+                </text>
+                <g stroke="#0d9488" stroke-width="1" fill="none">
+                  <rect x="50" y="90" width="40" height="30" />
+                  <rect x="100" y="90" width="40" height="30" />
+                  <rect x="150" y="90" width="40" height="30" />
+                  <rect x="50" y="135" width="40" height="30" />
+                  <rect x="100" y="135" width="40" height="30" />
+                  <rect x="150" y="135" width="40" height="30" />
+                </g>
+                <text
+                  x="130"
+                  y="190"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#64748b"
+                >
+                  比较器阵列
+                </text>
+              </g>
+              <!-- Neuromorphic -->
+              <g>
+                <rect
+                  x="270"
+                  y="40"
+                  width="220"
+                  height="160"
+                  rx="10"
+                  fill="#faf5ff"
+                  stroke="#7c3aed"
+                />
+                <text
+                  x="380"
+                  y="65"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#7c3aed"
+                >
+                  神经形态
+                </text>
+                <g fill="#7c3aed">
+                  <circle cx="320" cy="110" r="8" />
+                  <circle cx="360" cy="110" r="8" />
+                  <circle cx="400" cy="110" r="8" />
+                  <circle cx="440" cy="110" r="8" />
+                  <circle
+                    cx="380"
+                    cy="160"
+                    r="12"
+                    stroke="#7c3aed"
+                    fill="#fff"
+                    stroke-width="2"
+                  />
+                </g>
+                <line x1="320" y1="118" x2="380" y2="148" stroke="#7c3aed" />
+                <line x1="360" y1="118" x2="380" y2="148" stroke="#7c3aed" />
+                <line x1="400" y1="118" x2="380" y2="148" stroke="#7c3aed" />
+                <line x1="440" y1="118" x2="380" y2="148" stroke="#7c3aed" />
+                <text
+                  x="380"
+                  y="190"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#64748b"
+                >
+                  winner-take-all 脉冲
+                </text>
+              </g>
+              <!-- Optical -->
+              <g>
+                <rect
+                  x="520"
+                  y="40"
+                  width="220"
+                  height="160"
+                  rx="10"
+                  fill="#fffbeb"
+                  stroke="#d97706"
+                />
+                <text
+                  x="630"
+                  y="65"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="13"
+                  fill="#d97706"
+                >
+                  光学
+                </text>
+                <g stroke="#d97706" stroke-width="2" fill="none">
+                  <line x1="540" y1="100" x2="600" y2="130" />
+                  <line x1="555" y1="100" x2="600" y2="130" />
+                  <line x1="570" y1="100" x2="600" y2="130" />
+                  <circle
+                    cx="600"
+                    cy="130"
+                    r="14"
+                    stroke="#d97706"
+                    fill="#fef3c7"
+                  />
+                </g>
+                <line
+                  x1="615"
+                  y1="130"
+                  x2="700"
+                  y2="130"
+                  stroke="#d97706"
+                  stroke-width="2"
+                />
+                <text
+                  x="630"
+                  y="190"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#64748b"
+                >
+                  光强叠加 = max
+                </text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              三条路径都天然契合 max-plus
+              算子；其中光学路径能耗潜力最大但工艺最不成熟。
+            </div>
+          </div>
+
+          <div class="callout insight">
+            <div class="callout-title">小结</div>
+            <p>
+              Tropical NN
+              在大规模训练上具备<strong>通信稀疏</strong>、<strong>混合精度更稳</strong>、<strong
+                >潜在更陡 scaling</strong
+              >三大优势。硬件路径方面，从短期 ASIC
+              到中期神经形态到长期光学，形成层次化路线图。
+            </p>
+          </div>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch07-tnn-vs-dnn.html"
+              ><div class="nav-label">Part 07</div>
+              <div class="nav-title">TNN vs DNN</div></a
+            >
+            <a class="nav-next" href="ch09-bsm.html"
+              ><div class="nav-label">Part 09</div>
+              <div class="nav-title">BSM 算法</div></a
+            >
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>热带神经网络 · 完整理论与系统</title>
+<meta name="description" content="Tropical Neural Networks: 三大核心定理、四种前向层、四种反向梯度、T-MMNet 架构、Tropical Attention 与 MoE。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/styles.css">
+<script defer src="assets/main.js"></script>
+</head>
+<body>
+
+<button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+
+<div class="layout">
+  <!-- ============== SIDEBAR ============== -->
+  <aside class="sidebar">
+    <a class="sidebar-brand" href="index.html">
+      <div class="logo">⊕</div>
+      <div>
+        <div class="brand-text">Tropical NN</div>
+        <div class="brand-sub">完整理论与系统</div>
+      </div>
+    </a>
+    <div class="toc-title">导航</div>
+    <ul class="toc-list">
+      <li><a href="index.html" class="active"><span class="ch-num">00</span>总览</a></li>
+      <li><a href="ch01-three-theorems.html"><span class="ch-num">01</span>三大核心定理</a></li>
+      <li><a href="ch02-forward-layers.html"><span class="ch-num">02</span>前向传播：四种层</a></li>
+      <li><a href="ch03-backward-strategies.html"><span class="ch-num">03</span>反向传播：四种梯度</a></li>
+      <li><a href="ch04-tmmnet.html"><span class="ch-num">04</span>T-MMNet 架构</a></li>
+      <li><a href="ch05-three-stage-training.html"><span class="ch-num">05</span>三阶段训练</a></li>
+      <li><a href="ch06-tropical-capacity.html"><span class="ch-num">06</span>表征能力分析</a></li>
+      <li><a href="ch07-tnn-vs-dnn.html"><span class="ch-num">07</span>TNN vs DNN</a></li>
+      <li><a href="ch08-large-scale.html"><span class="ch-num">08</span>大规模训练</a></li>
+      <li><a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a></li>
+      <li><a href="ch10-tropical-attention.html"><span class="ch-num">10</span>Tropical Attention</a></li>
+      <li><a href="ch11-tropical-moe.html"><span class="ch-num">11</span>Tropical MoE</a></li>
+      <li><a href="ch12-evaluation.html"><span class="ch-num">12</span>综合评估与展望</a></li>
+    </ul>
+  </aside>
+
+  <!-- ============== MAIN ============== -->
+  <main class="main">
+    <div class="content">
+
+      <!-- HERO -->
+      <section class="hero">
+        <div class="hero-content">
+          <div style="display:inline-flex;align-items:center;gap:10px;padding:5px 12px;background:#fff;border:1px solid var(--accent-teal-border);color:var(--accent-teal);border-radius:999px;font-size:12px;font-weight:700;margin-bottom:18px;">
+            <span style="width:6px;height:6px;background:var(--accent-teal);border-radius:50%;"></span>
+            Tropical Semiring · Max-Plus Algebra · Neural Computation
+          </div>
+          <h1>热带神经网络<br><span style="color:var(--accent-teal);">完整理论与系统设计</span></h1>
+          <p class="lead">
+            从 $(\mathbb{T}, \oplus, \odot) = (\mathbb{R}\cup\{-\infty\}, \max, +)$ 半环出发，
+            构建无乘法、O(n) 复杂度、能耗 1/3 的可微神经网络。本站系统呈现
+            <strong>三大核心定理</strong>、<strong>四种前向层</strong>、<strong>四种反向梯度</strong>、
+            <strong>T-MMNet 架构</strong>、<strong>Tropical Attention</strong> 与 <strong>MoE</strong>，并附完整 PyTorch 实现。
+          </p>
+          <div class="hero-meta">
+            <span>📐 12 章节</span>
+            <span>🧮 80+ 公式</span>
+            <span>🎨 60+ SVG 图</span>
+            <span>💻 完整 PyTorch 代码</span>
+            <span>📊 系统对比 4.10/5</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 概览大图：从半环到神经网络 -->
+      <section id="overview-diagram">
+        <h2 id="overview">⊕ 一图看懂 Tropical NN</h2>
+        <p>整个理论的逻辑链条如下：从 max-plus 半环出发，定义 tropical 多项式，证明深度坍缩到二层；引入 LogSumExp 软化得到 Tempered 层并保证收敛；最终堆叠成 T-MMNet 架构。</p>
+
+        <div class="diagram">
+          <div class="diagram-title">Tropical NN 整体逻辑链</div>
+          <svg viewBox="0 0 920 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tropical NN 整体逻辑链">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/>
+              </marker>
+              <linearGradient id="g-teal" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f0fdfa"/>
+                <stop offset="100%" stop-color="#ccfbf1"/>
+              </linearGradient>
+              <linearGradient id="g-violet" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#faf5ff"/>
+                <stop offset="100%" stop-color="#e9d5ff"/>
+              </linearGradient>
+              <linearGradient id="g-amber" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fffbeb"/>
+                <stop offset="100%" stop-color="#fde68a"/>
+              </linearGradient>
+              <linearGradient id="g-emerald" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#ecfdf5"/>
+                <stop offset="100%" stop-color="#a7f3d0"/>
+              </linearGradient>
+            </defs>
+
+            <!-- Box 1: Semiring -->
+            <g>
+              <rect x="20" y="30" width="200" height="90" rx="10" fill="url(#g-teal)" stroke="#14b8a6" stroke-width="1.5"/>
+              <text x="120" y="55" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#0d9488">① 半环结构</text>
+              <foreignObject x="28" y="65" width="184" height="50">
+                <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;text-align:center;color:#134e4a;line-height:1.5;">
+                  $\mathbb{T} = \mathbb{R}\cup\{-\infty\}$<br>
+                  $a\oplus b = \max(a,b)$<br>
+                  $a\odot b = a+b$
+                </div>
+              </foreignObject>
+            </g>
+
+            <!-- Box 2: Tropical polynomial -->
+            <g>
+              <rect x="260" y="30" width="200" height="90" rx="10" fill="url(#g-violet)" stroke="#a78bfa" stroke-width="1.5"/>
+              <text x="360" y="55" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#7c3aed">② 热带多项式</text>
+              <foreignObject x="268" y="65" width="184" height="50">
+                <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;text-align:center;color:#581c87;line-height:1.5;">
+                  $f(x)=\bigoplus_i (w_i\odot x + b_i)$<br>
+                  $=\max_i(w_i\cdot x + b_i)$
+                </div>
+              </foreignObject>
+            </g>
+
+            <!-- Box 3: Depth Collapse -->
+            <g>
+              <rect x="500" y="30" width="200" height="90" rx="10" fill="url(#g-amber)" stroke="#fbbf24" stroke-width="1.5"/>
+              <text x="600" y="55" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#d97706">③ 深度坍缩定理</text>
+              <foreignObject x="508" y="65" width="184" height="50">
+                <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;text-align:center;color:#78350f;line-height:1.5;">
+                  任意 $L$-层 MaxPlus 网络<br>
+                  $\equiv$ 单层 max-of-affine
+                </div>
+              </foreignObject>
+            </g>
+
+            <!-- Box 4: Tempered -->
+            <g>
+              <rect x="740" y="30" width="160" height="90" rx="10" fill="url(#g-emerald)" stroke="#34d399" stroke-width="1.5"/>
+              <text x="820" y="55" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#059669">④ Tempered</text>
+              <foreignObject x="748" y="65" width="144" height="50">
+                <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;text-align:center;color:#064e3b;line-height:1.5;">
+                  $\tau\to 0$:<br>
+                  LogSumExp $\to$ max
+                </div>
+              </foreignObject>
+            </g>
+
+            <!-- Arrows row 1 -->
+            <line x1="220" y1="75" x2="260" y2="75" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="460" y1="75" x2="500" y2="75" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow)"/>
+            <line x1="700" y1="75" x2="740" y2="75" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow)"/>
+
+            <!-- Vertical arrow down -->
+            <line x1="460" y1="120" x2="460" y2="170" stroke="#0d9488" stroke-width="2" marker-end="url(#arrow)" stroke-dasharray="4 3"/>
+            <text x="475" y="148" font-family="Inter" font-size="11" fill="#64748b">堆叠</text>
+
+            <!-- Box 5: T-MMNet -->
+            <g>
+              <rect x="180" y="180" width="560" height="110" rx="10" fill="#fff" stroke="#0d9488" stroke-width="2"/>
+              <text x="460" y="208" text-anchor="middle" font-family="Inter" font-weight="700" font-size="15" fill="#0d9488">⑤ T-MMNet：可微 Tropical 神经网络</text>
+              <foreignObject x="200" y="220" width="520" height="60">
+                <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:13px;text-align:center;color:#0f172a;line-height:1.6;">
+                  $h^{(\ell+1)}_j = \max_i(W^{(\ell)}_{ji} + h^{(\ell)}_i)$ + Tempered Softmax 路由<br>
+                  + Hybrid STE 反传 &nbsp;|&nbsp; 三阶段训练 (探索 → 结晶 → 精炼)
+                </div>
+              </foreignObject>
+            </g>
+
+            <!-- Arrows down to apps -->
+            <line x1="280" y1="290" x2="200" y2="335" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrow)" stroke-dasharray="4 3"/>
+            <line x1="460" y1="290" x2="460" y2="335" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrow)" stroke-dasharray="4 3"/>
+            <line x1="640" y1="290" x2="720" y2="335" stroke="#0d9488" stroke-width="1.5" marker-end="url(#arrow)" stroke-dasharray="4 3"/>
+
+            <!-- 3 apps -->
+            <g>
+              <rect x="60" y="340" width="220" height="60" rx="8" fill="url(#g-violet)" stroke="#a78bfa" stroke-width="1"/>
+              <text x="170" y="362" text-anchor="middle" font-family="Inter" font-weight="700" font-size="13" fill="#7c3aed">⑥ Tropical Attention</text>
+              <text x="170" y="382" text-anchor="middle" font-family="Inter" font-size="11" fill="#581c87">无乘法 · 长度泛化</text>
+            </g>
+            <g>
+              <rect x="350" y="340" width="220" height="60" rx="8" fill="url(#g-emerald)" stroke="#34d399" stroke-width="1"/>
+              <text x="460" y="362" text-anchor="middle" font-family="Inter" font-weight="700" font-size="13" fill="#059669">⑦ Tropical MoE</text>
+              <text x="460" y="382" text-anchor="middle" font-family="Inter" font-size="11" fill="#064e3b">免负载均衡 · winning gap</text>
+            </g>
+            <g>
+              <rect x="640" y="340" width="220" height="60" rx="8" fill="url(#g-amber)" stroke="#fbbf24" stroke-width="1"/>
+              <text x="750" y="362" text-anchor="middle" font-family="Inter" font-weight="700" font-size="13" fill="#d97706">⑧ BSM + WFE-Adam</text>
+              <text x="750" y="382" text-anchor="middle" font-family="Inter" font-size="11" fill="#78350f">块稀疏 · 路径压缩</text>
+            </g>
+          </svg>
+          <div class="diagram-caption">从代数结构出发，经深度坍缩与 Tempered 软化，构造 T-MMNet 与三大下游模块。</div>
+        </div>
+      </section>
+
+      <!-- 关键指标 -->
+      <h2 id="key-metrics">📊 关键性能指标</h2>
+      <div class="metric-grid">
+        <div class="metric-card">
+          <div class="metric-label">推理 FLOPs</div>
+          <div class="metric-value">~ 1/3</div>
+          <div class="metric-desc">相对 DNN，零乘法</div>
+        </div>
+        <div class="metric-card violet">
+          <div class="metric-label">能耗</div>
+          <div class="metric-value">~ 30%</div>
+          <div class="metric-desc">无 FMAC 单元</div>
+        </div>
+        <div class="metric-card emerald">
+          <div class="metric-label">训练稀疏度</div>
+          <div class="metric-value">1/n</div>
+          <div class="metric-desc">单赢家梯度</div>
+        </div>
+        <div class="metric-card amber">
+          <div class="metric-label">表达力</div>
+          <div class="metric-value">≡ ReLU</div>
+          <div class="metric-desc">分段线性等价</div>
+        </div>
+        <div class="metric-card rose">
+          <div class="metric-label">综合评分</div>
+          <div class="metric-value">4.10/5</div>
+          <div class="metric-desc">推理 + 训练系统级</div>
+        </div>
+      </div>
+
+      <!-- 章节卡片 -->
+      <h2 id="chapters">📚 章节导航</h2>
+      <p>建议从「三大核心定理」开始，逐章推进；若关注工程实现，可直接跳到「T-MMNet 架构」与「BSM 算法」。</p>
+
+      <div class="chapter-grid">
+        <a class="chapter-card" href="ch01-three-theorems.html">
+          <span class="ch-num">PART 01</span>
+          <h3>三大核心定理</h3>
+          <p>深度坍缩、表达力等价于 ReLU、Tempered → max 的收敛性证明。</p>
+          <div class="topics"><span class="topic-tag">Depth Collapse</span><span class="topic-tag">PLF</span><span class="topic-tag">LogSumExp</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch02-forward-layers.html">
+          <span class="ch-num">PART 02</span>
+          <h3>前向传播：四种层</h3>
+          <p>MaxPlus / MinPlus / Tempered / TropicalResidual 的定义、公式与 PyTorch 代码。</p>
+          <div class="topics"><span class="topic-tag">MaxPlus</span><span class="topic-tag">Tempered</span><span class="topic-tag">Residual</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch03-backward-strategies.html">
+          <span class="ch-num">PART 03</span>
+          <h3>反向传播：四种梯度</h3>
+          <p>Hard one-hot / Tempered softmax / Gumbel-Max / Hybrid STE，以及它们的偏差–方差权衡。</p>
+          <div class="topics"><span class="topic-tag">STE</span><span class="topic-tag">Gumbel</span><span class="topic-tag">Bias-Var</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch04-tmmnet.html">
+          <span class="ch-num">PART 04</span>
+          <h3>T-MMNet 架构</h3>
+          <p>完整 PyTorch 实现：路由初始化、温度调度器、多样性正则、winning-gap 正则。</p>
+          <div class="topics"><span class="topic-tag">PyTorch</span><span class="topic-tag">Routing</span><span class="topic-tag">Temperature</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch05-three-stage-training.html">
+          <span class="ch-num">PART 05</span>
+          <h3>三阶段训练</h3>
+          <p>探索 → 结晶 → 精炼：温度退火、梯度切换、XOR 演示与路由分析。</p>
+          <div class="topics"><span class="topic-tag">Annealing</span><span class="topic-tag">Crystallize</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch06-tropical-capacity.html">
+          <span class="ch-num">PART 06</span>
+          <h3>表征能力定量分析</h3>
+          <p>幂等性、获胜路径稀疏度、对抗鲁棒性与死权重剪枝率。</p>
+          <div class="topics"><span class="topic-tag">Idempotent</span><span class="topic-tag">Robustness</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch07-tnn-vs-dnn.html">
+          <span class="ch-num">PART 07</span>
+          <h3>TNN vs DNN 对比</h3>
+          <p>FLOPs / 能耗 / 梯度密度 / 内存 / Lipschitz 五维度系统对比。</p>
+          <div class="topics"><span class="topic-tag">FLOPs</span><span class="topic-tag">Energy</span><span class="topic-tag">Lipschitz</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch08-large-scale.html">
+          <span class="ch-num">PART 08</span>
+          <h3>大规模训练</h3>
+          <p>通信量、混合精度、Scaling Laws 与硬件路径分析。</p>
+          <div class="topics"><span class="topic-tag">Scaling</span><span class="topic-tag">FP16/BF16</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch09-bsm.html">
+          <span class="ch-num">PART 09</span>
+          <h3>BSM 算法</h3>
+          <p>Block-Sum-Max 层、HardBSMFunction、WFE-Adam 优化器与 Tempered BSM。</p>
+          <div class="topics"><span class="topic-tag">BSM</span><span class="topic-tag">WFE-Adam</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch10-tropical-attention.html">
+          <span class="ch-num">PART 10</span>
+          <h3>Tropical Attention</h3>
+          <p>BSM 评分、Multi-Head、与 Flash Attention 的关系，PyTorch 模块实现。</p>
+          <div class="topics"><span class="topic-tag">Attention</span><span class="topic-tag">Length-Gen</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch11-tropical-moe.html">
+          <span class="ch-num">PART 11</span>
+          <h3>Tropical MoE</h3>
+          <p>TropicalGating、专家 FFN、winning-gap 正则与免负载均衡机制。</p>
+          <div class="topics"><span class="topic-tag">MoE</span><span class="topic-tag">Gap-Reg</span></div>
+        </a>
+
+        <a class="chapter-card" href="ch12-evaluation.html">
+          <span class="ch-num">PART 12</span>
+          <h3>综合评估与展望</h3>
+          <p>5 维评分卡、5 个开放研究方向（光学计算、神经形态、可解释性等）。</p>
+          <div class="topics"><span class="topic-tag">Roadmap</span><span class="topic-tag">Optics</span></div>
+        </a>
+      </div>
+
+      <!-- 阅读路径 -->
+      <h2 id="reading-paths">🛤️ 推荐阅读路径</h2>
+      <div class="three-col">
+        <div class="col-card" style="border-top:3px solid var(--accent-violet);">
+          <h4>理论路径</h4>
+          <p style="font-size:13px;color:var(--text-secondary);">01 → 02 → 03 → 06 → 12<br>聚焦定理、表达力与代数结构。</p>
+        </div>
+        <div class="col-card" style="border-top:3px solid var(--accent-teal);">
+          <h4>工程路径</h4>
+          <p style="font-size:13px;color:var(--text-secondary);">02 → 04 → 05 → 09 → 07<br>从 PyTorch 实现到性能评测。</p>
+        </div>
+        <div class="col-card" style="border-top:3px solid var(--accent-emerald);">
+          <h4>大模型路径</h4>
+          <p style="font-size:13px;color:var(--text-secondary);">07 → 08 → 10 → 11 → 12<br>Attention/MoE 与 Scaling 分析。</p>
+        </div>
+      </div>
+
+      <div class="callout note" style="margin-top:32px;">
+        <div class="callout-title">关于本站</div>
+        <p>所有数学公式由 KaTeX 渲染；SVG 中的公式通过 <code>foreignObject</code> 嵌入 KaTeX。代码可一键复制；侧栏 TOC 全局共享；适配桌面、平板、手机。</p>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,2033 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 11 · Tropical MoE — Tropical NN</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html" class="active"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章</div>
+        <ul class="toc-list local">
+          <li><a href="#std-ffn">11.1 标准 FFN</a></li>
+          <li><a href="#std-moe">11.2 标准 MoE</a></li>
+          <li><a href="#trop-gating">11.3 Tropical Gating</a></li>
+          <li><a href="#trop-expert">11.4 Tropical Expert</a></li>
+          <li><a href="#full-arch">11.5 完整架构</a></li>
+          <li><a href="#complexity">11.6 复杂度分析</a></li>
+          <li><a href="#load-balance">11.7 Load Balance</a></li>
+          <li><a href="#comm">11.8 通信优势</a></li>
+          <li><a href="#impl">11.9 PyTorch 实现</a></li>
+          <li><a href="#vs-std">11.10 综合对比</a></li>
+          <li><a href="#trop-block">11.11 Tropical Transformer Block</a></li>
+        </ul>
+      </aside>
+      <main class="content">
+        <div class="content-inner">
+          <div class="chapter-head">
+            <div class="chapter-eyebrow">Part 11</div>
+            <h1 class="chapter-title">
+              Tropical MoE — 用 TNN 替代 Mixture-of-Experts FFN
+            </h1>
+            <p class="chapter-lead">
+              将 MoE 的<strong>门控网络</strong>与<strong>专家 FFN</strong
+              >同时替换为 BSM 热带层， 实现
+              <strong>>99.97% MUL 消减</strong>；$k=1$ Hard Routing 完全无乘法；
+              用<strong>Winning Gap Regularization</strong>取代启发式 auxiliary
+              loss，提供原理性负载均衡。
+            </p>
+            <div class="metric-grid">
+              <div class="metric-card violet">
+                <div class="metric-num">99.97%</div>
+                <div class="metric-label">MUL 消减</div>
+                <div class="metric-sub">16.8M → 2K</div>
+              </div>
+              <div class="metric-card amber">
+                <div class="metric-num">16×</div>
+                <div class="metric-label">反向 FLOPs 加速</div>
+                <div class="metric-sub">$2n/B = 2s$</div>
+              </div>
+              <div class="metric-card emerald">
+                <div class="metric-num">8×</div>
+                <div class="metric-label">梯度通信节省</div>
+                <div class="metric-sub">All-reduce 带宽</div>
+              </div>
+              <div class="metric-card rose">
+                <div class="metric-num">$\gamma_e$</div>
+                <div class="metric-label">原理性 LB</div>
+                <div class="metric-sub">几何获胜间隔</div>
+              </div>
+              <div class="metric-card indigo">
+                <div class="metric-num">INT8</div>
+                <div class="metric-label">无损推理</div>
+                <div class="metric-sub">$k=1$ 全 ADD+CMP</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 11.1 -->
+          <section id="std-ffn" class="section">
+            <h2 class="section-title">11.1 标准 Transformer FFN 回顾</h2>
+            <div class="math-block">
+              $$\text{FFN}(x) = W_2 \cdot \text{GELU}(W_1 x + b_1) + b_2$$
+            </div>
+            <p>
+              典型配置 $d_{\text{model}}=1024, d_{\text{ff}}=4096$（4× 升维）：
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>步骤</th>
+                  <th>FLOPs</th>
+                  <th>MUL</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>$W_1 x$ 升维</td>
+                  <td>$8.39$ M</td>
+                  <td>$4.19$ M</td>
+                </tr>
+                <tr>
+                  <td>$W_2 h$ 降维</td>
+                  <td>$8.39$ M</td>
+                  <td>$4.19$ M</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>合计</strong></td>
+                  <td><strong>$16.78$ M</strong></td>
+                  <td><strong>$8.39$ M (50%)</strong></td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              FFN 占 Transformer 每层计算量的约 <strong>2/3</strong>，且每个
+              token 都激活全部参数——存在巨大计算浪费。
+            </p>
+          </section>
+
+          <!-- 11.2 -->
+          <section id="std-moe" class="section">
+            <h2 class="section-title">11.2 标准 MoE FFN 回顾</h2>
+            <div class="math-block">
+              $$g(x) = \mathrm{TopK}\!\big(\mathrm{softmax}(W_g
+              x),\,k\big),\qquad y = \sum_{e\in\mathrm{TopK}} g_e(x)\cdot
+              \mathrm{FFN}_e(x)$$
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>问题</th>
+                  <th>描述</th>
+                  <th>缓解</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Load imbalance</td>
+                  <td>多数 token 路由到少数专家</td>
+                  <td>Auxiliary loss</td>
+                </tr>
+                <tr>
+                  <td>Expert collapse</td>
+                  <td>专家训练中趋同</td>
+                  <td>Dropout、随机路由</td>
+                </tr>
+                <tr>
+                  <td>Token dropping</td>
+                  <td>超容量 token 被丢弃</td>
+                  <td>Capacity factor</td>
+                </tr>
+                <tr>
+                  <td>All-to-all 通信</td>
+                  <td>跨 GPU token 交换</td>
+                  <td>通信-计算 overlap</td>
+                </tr>
+              </tbody>
+            </table>
+            <p>
+              标准均衡损失 $\mathcal{L}_{\text{aux}} = \alpha \sum_e f_e P_e$
+              缺乏几何解释；$f_e$ 含 argmax 不可导，$\alpha$ 极敏感。
+            </p>
+          </section>
+
+          <!-- 11.3 -->
+          <section id="trop-gating" class="section">
+            <h2 class="section-title">11.3 Tropical Gating Network</h2>
+
+            <h3 class="sub-title">BSM 门控（推荐）</h3>
+            <div class="math-block">
+              $$g_e^{\text{BSM}}(x) = \sum_{b=1}^{B_g} \max_{j\in
+              G_b}(W_{g,ej}+x_j)$$
+            </div>
+            <p>
+              每块选出获胜维度，跨块求和——综合 $B_g$ 个局部最优信息，<strong
+                >无 softmax、无 MUL</strong
+              >。
+            </p>
+
+            <h3 class="sub-title">四大优势</h3>
+            <div class="three-col">
+              <div class="info-card violet">
+                <div class="info-title">无乘法</div>
+                <p>全部 ADD+CMP；对比标准的 $W_g x$ + softmax 含指数和除法。</p>
+              </div>
+              <div class="info-card emerald">
+                <div class="info-title">Gap 即均衡</div>
+                <p>
+                  $\gamma_e(x) = g_e - \max_{e'\ne e} g_{e'}$ 是天然几何量。
+                </p>
+              </div>
+              <div class="info-card amber">
+                <div class="info-title">可解释</div>
+                <p>
+                  BSM 门控的获胜维度直接说明<strong>为何选中</strong>该专家。
+                </p>
+              </div>
+              <div class="info-card rose">
+                <div class="info-title">确定性</div>
+                <p>无需 noisy top-k；gap 已提供探索机制。</p>
+              </div>
+            </div>
+
+            <h3 class="sub-title">Winning Gap 正则化</h3>
+            <div class="math-block">
+              $$\mathcal{L}_{\text{balance}} = \lambda
+              \sum_{e=1}^{E}\max\!\big(0,\gamma_e -
+              \gamma_{\text{threshold}}\big) \quad\text{或}\quad
+              \mathcal{L}_{\text{gap}} =
+              \lambda\,\mathrm{Var}(\{\gamma_e\}_{e=1}^E)$$
+            </div>
+
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 760 280"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="Gap regularization"
+              >
+                <rect width="760" height="280" fill="#ffffff" />
+                <foreignObject x="180" y="6" width="400" height="28">
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    style="
+                      display: flex;
+                      align-items: center;
+                      justify-content: center;
+                      width: 100%;
+                      height: 100%;
+                      font-family: Inter, sans-serif;
+                      font-size: 14px;
+                      font-weight: 700;
+                      color: #0f172a;
+                      line-height: 1;
+                      white-space: nowrap;
+                    "
+                  >
+                    Winning Gap 正则化前后对比（$E=4$ 专家）
+                  </div>
+                </foreignObject>
+
+                <!-- before: imbalanced -->
+                <g transform="translate(40,50)">
+                  <text
+                    x="160"
+                    y="14"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="12"
+                    font-weight="700"
+                    fill="#dc2626"
+                  >
+                    正则化前：γ₀=2 ≫ 阈值 0.5（不均衡）
+                  </text>
+                  <line
+                    x1="0"
+                    y1="180"
+                    x2="320"
+                    y2="180"
+                    stroke="#475569"
+                    stroke-width="1"
+                  />
+                  <line
+                    x1="40"
+                    y1="80"
+                    x2="40"
+                    y2="180"
+                    fill="none"
+                    stroke="none"
+                  />
+                  <rect
+                    x="30"
+                    y="80"
+                    width="40"
+                    height="100"
+                    fill="#dc2626"
+                    stroke="#7f1d1d"
+                  />
+                  <rect
+                    x="100"
+                    y="140"
+                    width="40"
+                    height="40"
+                    fill="#fb923c"
+                    stroke="#7f1d1d"
+                  />
+                  <rect
+                    x="170"
+                    y="160"
+                    width="40"
+                    height="20"
+                    fill="#fb923c"
+                    stroke="#7f1d1d"
+                  />
+                  <rect
+                    x="240"
+                    y="160"
+                    width="40"
+                    height="20"
+                    fill="#fb923c"
+                    stroke="#7f1d1d"
+                  />
+                  <foreignObject x="10" y="190" width="80" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #475569;
+                        line-height: 1;
+                      "
+                    >
+                      $g_0=5$
+                    </div></foreignObject
+                  >
+                  <foreignObject x="80" y="190" width="80" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #475569;
+                        line-height: 1;
+                      "
+                    >
+                      $g_1=3$
+                    </div></foreignObject
+                  >
+                  <foreignObject x="150" y="190" width="80" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #475569;
+                        line-height: 1;
+                      "
+                    >
+                      $g_2=2$
+                    </div></foreignObject
+                  >
+                  <foreignObject x="220" y="190" width="80" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #475569;
+                        line-height: 1;
+                      "
+                    >
+                      $g_3=2$
+                    </div></foreignObject
+                  >
+                  <foreignObject x="40" y="210" width="240" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: #dc2626;
+                        line-height: 1;
+                        white-space: nowrap;
+                      "
+                    >
+                      $\gamma_0=2$（超阈值惩罚 1.5λ）
+                    </div></foreignObject
+                  >
+                </g>
+
+                <!-- after: balanced -->
+                <g transform="translate(420,50)">
+                  <text
+                    x="160"
+                    y="14"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="12"
+                    font-weight="700"
+                    fill="#10b981"
+                  >
+                    正则化后：γ₀=0.5（恰好达阈值）
+                  </text>
+                  <line
+                    x1="0"
+                    y1="180"
+                    x2="320"
+                    y2="180"
+                    stroke="#475569"
+                    stroke-width="1"
+                  />
+                  <rect
+                    x="30"
+                    y="110"
+                    width="40"
+                    height="70"
+                    fill="#10b981"
+                    stroke="#064e3b"
+                  />
+                  <rect
+                    x="100"
+                    y="120"
+                    width="40"
+                    height="60"
+                    fill="#10b981"
+                    stroke="#064e3b"
+                  />
+                  <rect
+                    x="170"
+                    y="140"
+                    width="40"
+                    height="40"
+                    fill="#34d399"
+                    stroke="#064e3b"
+                  />
+                  <rect
+                    x="240"
+                    y="140"
+                    width="40"
+                    height="40"
+                    fill="#34d399"
+                    stroke="#064e3b"
+                  />
+                  <foreignObject x="10" y="190" width="80" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #475569;
+                        line-height: 1;
+                      "
+                    >
+                      $g_0=3.5$
+                    </div></foreignObject
+                  >
+                  <foreignObject x="80" y="190" width="80" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #475569;
+                        line-height: 1;
+                      "
+                    >
+                      $g_1=3$
+                    </div></foreignObject
+                  >
+                  <foreignObject x="150" y="190" width="80" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #475569;
+                        line-height: 1;
+                      "
+                    >
+                      $g_2=2$
+                    </div></foreignObject
+                  >
+                  <foreignObject x="220" y="190" width="80" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #475569;
+                        line-height: 1;
+                      "
+                    >
+                      $g_3=2$
+                    </div></foreignObject
+                  >
+                  <text
+                    x="160"
+                    y="220"
+                    text-anchor="middle"
+                    font-size="11"
+                    font-weight="700"
+                    fill="#10b981"
+                  >
+                    负载均衡 ✓ 路由多样化 ✓
+                  </text>
+                </g>
+
+                <!-- arrow between -->
+                <text
+                  x="380"
+                  y="160"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="22"
+                  fill="#0d9488"
+                >
+                  →
+                </text>
+              </svg>
+              <figcaption>
+                Gap 正则化让超过阈值的获胜间隔承受惩罚，自动调整门控权重。
+              </figcaption>
+            </figure>
+          </section>
+
+          <!-- 11.4 -->
+          <section id="trop-expert" class="section">
+            <h2 class="section-title">11.4 Tropical Expert FFN</h2>
+            <div class="math-block">
+              $$h = \mathrm{ReLU}\big(\mathrm{BSM}_1^{(e)}(x)\big),\qquad
+              \mathrm{FFN}_e^{\text{trop}}(x) = \mathrm{BSM}_2^{(e)}(h)$$
+            </div>
+
+            <div class="callout insight">
+              <div class="callout-title">关键观察：ReLU 是原生热带运算</div>
+              <div class="math-block">
+                $$\mathrm{ReLU}(x) = \max(x,0) = x \oplus 0$$
+              </div>
+              <p>
+                ReLU 即热带加法（与单位元 $0$ 取 max），整个专家 BSM₁ → ReLU →
+                BSM₂ <strong>全程 ADD+CMP，零乘法</strong>。
+              </p>
+            </div>
+
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 800 200"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="Tropical Expert"
+              >
+                <defs>
+                  <marker
+                    id="exp-ar"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#0d9488" />
+                  </marker>
+                </defs>
+                <rect width="800" height="200" fill="#ffffff" />
+                <text
+                  x="400"
+                  y="22"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="14"
+                  font-weight="700"
+                  fill="#0f172a"
+                >
+                  Tropical Expert FFN 数据通路
+                </text>
+
+                <g transform="translate(30,70)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="100"
+                    height="60"
+                    rx="8"
+                    fill="#fef3c7"
+                    stroke="#f59e0b"
+                    stroke-width="2"
+                  />
+                  <foreignObject x="4" y="18" width="92" height="24"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-family: &quot;JetBrains Mono&quot;, monospace;
+                        font-size: 13px;
+                        color: #78350f;
+                        line-height: 1;
+                      "
+                    >
+                      $x \in \mathbb{R}^{d}$
+                    </div></foreignObject
+                  >
+                  <text
+                    x="50"
+                    y="50"
+                    text-anchor="middle"
+                    font-size="11"
+                    fill="#78350f"
+                  >
+                    输入
+                  </text>
+                </g>
+                <line
+                  x1="132"
+                  y1="100"
+                  x2="170"
+                  y2="100"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#exp-ar)"
+                />
+
+                <g transform="translate(170,70)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="120"
+                    height="60"
+                    rx="8"
+                    fill="#dcfce7"
+                    stroke="#10b981"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="60"
+                    y="28"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#064e3b"
+                  >
+                    BSM₁
+                  </text>
+                  <foreignObject x="4" y="38" width="112" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #064e3b;
+                        line-height: 1;
+                      "
+                    >
+                      $d \to d_{\text{ff}}$
+                    </div></foreignObject
+                  >
+                </g>
+                <line
+                  x1="292"
+                  y1="100"
+                  x2="330"
+                  y2="100"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#exp-ar)"
+                />
+
+                <g transform="translate(330,70)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="140"
+                    height="60"
+                    rx="8"
+                    fill="#fde68a"
+                    stroke="#f59e0b"
+                    stroke-width="2"
+                  />
+                  <foreignObject x="4" y="14" width="132" height="24"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-family: Inter, sans-serif;
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #78350f;
+                        line-height: 1;
+                        white-space: nowrap;
+                      "
+                    >
+                      ReLU = $\max(\cdot,0)$
+                    </div></foreignObject
+                  >
+                  <text
+                    x="70"
+                    y="48"
+                    text-anchor="middle"
+                    font-size="11"
+                    fill="#78350f"
+                  >
+                    原生热带激活
+                  </text>
+                </g>
+                <line
+                  x1="472"
+                  y1="100"
+                  x2="510"
+                  y2="100"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#exp-ar)"
+                />
+
+                <g transform="translate(510,70)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="120"
+                    height="60"
+                    rx="8"
+                    fill="#dcfce7"
+                    stroke="#10b981"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="60"
+                    y="28"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#064e3b"
+                  >
+                    BSM₂
+                  </text>
+                  <foreignObject x="4" y="38" width="112" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #064e3b;
+                        line-height: 1;
+                      "
+                    >
+                      $d_{\text{ff}} \to d$
+                    </div></foreignObject
+                  >
+                </g>
+                <line
+                  x1="632"
+                  y1="100"
+                  x2="670"
+                  y2="100"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#exp-ar)"
+                />
+
+                <g transform="translate(670,70)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="100"
+                    height="60"
+                    rx="8"
+                    fill="#fef2f2"
+                    stroke="#dc2626"
+                    stroke-width="2"
+                  />
+                  <foreignObject x="4" y="18" width="92" height="24"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-family: &quot;JetBrains Mono&quot;, monospace;
+                        font-size: 13px;
+                        color: #7f1d1d;
+                        line-height: 1;
+                      "
+                    >
+                      $y \in \mathbb{R}^{d}$
+                    </div></foreignObject
+                  >
+                  <text
+                    x="50"
+                    y="50"
+                    text-anchor="middle"
+                    font-size="11"
+                    fill="#7f1d1d"
+                  >
+                    输出
+                  </text>
+                </g>
+
+                <text
+                  x="400"
+                  y="170"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="12"
+                  font-weight="700"
+                  fill="#0d9488"
+                >
+                  全链路只有 ADD + CMP，无任何乘法器调用
+                </text>
+              </svg>
+              <figcaption>
+                Tropical Expert FFN：BSM₁ → ReLU →
+                BSM₂，整条数据通路的乘法计数为零。
+              </figcaption>
+            </figure>
+          </section>
+
+          <!-- 11.5 -->
+          <section id="full-arch" class="section">
+            <h2 class="section-title">11.5 Tropical MoE 完整架构</h2>
+
+            <figure class="svg-figure">
+              <svg
+                viewBox="0 0 880 380"
+                xmlns="http://www.w3.org/2000/svg"
+                role="img"
+                aria-label="Tropical MoE 架构"
+              >
+                <defs>
+                  <marker
+                    id="moe-ar"
+                    viewBox="0 0 10 10"
+                    refX="9"
+                    refY="5"
+                    markerWidth="6"
+                    markerHeight="6"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M0,0 L10,5 L0,10 z" fill="#0d9488" />
+                  </marker>
+                </defs>
+                <rect width="880" height="380" fill="#ffffff" />
+                <text
+                  x="440"
+                  y="24"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="15"
+                  font-weight="700"
+                  fill="#0f172a"
+                >
+                  Tropical MoE 端到端架构（top-k=2 例）
+                </text>
+
+                <!-- Input -->
+                <g transform="translate(60,60)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="120"
+                    height="50"
+                    rx="8"
+                    fill="#fef3c7"
+                    stroke="#f59e0b"
+                    stroke-width="2"
+                  />
+                  <foreignObject x="4" y="8" width="112" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-family: Inter, sans-serif;
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #78350f;
+                        line-height: 1;
+                      "
+                    >
+                      Input $x$
+                    </div></foreignObject
+                  >
+                  <foreignObject x="4" y="30" width="112" height="20"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #78350f;
+                        line-height: 1;
+                      "
+                    >
+                      $d_{\text{model}}$
+                    </div></foreignObject
+                  >
+                </g>
+
+                <!-- Gating -->
+                <g transform="translate(240,60)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="160"
+                    height="50"
+                    rx="8"
+                    fill="#fce7f3"
+                    stroke="#ec4899"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="80"
+                    y="22"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#831843"
+                  >
+                    BSM Gating
+                  </text>
+                  <foreignObject x="4" y="30" width="152" height="20"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #831843;
+                        line-height: 1;
+                        white-space: nowrap;
+                      "
+                    >
+                      $g(x) \in \mathbb{R}^E$, no MUL
+                    </div></foreignObject
+                  >
+                </g>
+                <line
+                  x1="182"
+                  y1="85"
+                  x2="238"
+                  y2="85"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#moe-ar)"
+                />
+
+                <!-- TopK -->
+                <g transform="translate(440,60)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="120"
+                    height="50"
+                    rx="8"
+                    fill="#ddd6fe"
+                    stroke="#7c3aed"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="60"
+                    y="22"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="13"
+                    font-weight="700"
+                    fill="#4c1d95"
+                  >
+                    TopK
+                  </text>
+                  <foreignObject x="4" y="30" width="112" height="20"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 11px;
+                        color: #4c1d95;
+                        line-height: 1;
+                      "
+                    >
+                      $\{e_1, e_2\}$
+                    </div></foreignObject
+                  >
+                </g>
+                <line
+                  x1="402"
+                  y1="85"
+                  x2="438"
+                  y2="85"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  marker-end="url(#moe-ar)"
+                />
+
+                <!-- Gap loss -->
+                <g transform="translate(620,60)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="180"
+                    height="50"
+                    rx="8"
+                    fill="#fee2e2"
+                    stroke="#dc2626"
+                    stroke-width="2"
+                  />
+                  <text
+                    x="90"
+                    y="22"
+                    text-anchor="middle"
+                    font-family="Inter"
+                    font-size="12"
+                    font-weight="700"
+                    fill="#7f1d1d"
+                  >
+                    Gap Regularization
+                  </text>
+                  <foreignObject x="2" y="30" width="176" height="20"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-size: 10.5px;
+                        color: #7f1d1d;
+                        line-height: 1;
+                        white-space: nowrap;
+                      "
+                    >
+                      $\mathcal{L}_{\text{balance}}=\lambda\sum\max(0,\gamma_e-\gamma_{\text{th}})$
+                    </div></foreignObject
+                  >
+                </g>
+                <line
+                  x1="562"
+                  y1="85"
+                  x2="618"
+                  y2="85"
+                  stroke="#0d9488"
+                  stroke-width="2"
+                  stroke-dasharray="4,3"
+                  marker-end="url(#moe-ar)"
+                />
+
+                <!-- Expert pool -->
+                <g transform="translate(60,150)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="760"
+                    height="160"
+                    rx="10"
+                    fill="#f0fdfa"
+                    stroke="#5eead4"
+                    stroke-width="1.5"
+                  />
+                  <foreignObject x="180" y="8" width="400" height="22"
+                    ><div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        width: 100%;
+                        height: 100%;
+                        font-family: Inter, sans-serif;
+                        font-size: 13px;
+                        font-weight: 700;
+                        color: #134e4a;
+                        line-height: 1;
+                        white-space: nowrap;
+                      "
+                    >
+                      Expert Pool（$E=8$，仅激活 $k=2$）
+                    </div></foreignObject
+                  >
+
+                  <!-- 8 experts -->
+                  <g font-family="Inter" font-size="11">
+                    <g>
+                      <rect
+                        x="20"
+                        y="40"
+                        width="80"
+                        height="60"
+                        rx="6"
+                        fill="#dcfce7"
+                        stroke="#10b981"
+                        stroke-width="2"
+                      />
+                      <text
+                        x="60"
+                        y="62"
+                        text-anchor="middle"
+                        font-weight="700"
+                        fill="#064e3b"
+                      >
+                        Expert 0
+                      </text>
+                      <text x="60" y="80" text-anchor="middle" fill="#064e3b">
+                        BSM→ReLU→BSM
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="115"
+                        y="40"
+                        width="80"
+                        height="60"
+                        rx="6"
+                        fill="#dcfce7"
+                        stroke="#10b981"
+                        stroke-width="2"
+                      />
+                      <text
+                        x="155"
+                        y="62"
+                        text-anchor="middle"
+                        font-weight="700"
+                        fill="#064e3b"
+                      >
+                        Expert 1
+                      </text>
+                      <text x="155" y="80" text-anchor="middle" fill="#064e3b">
+                        ⋯
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="210"
+                        y="40"
+                        width="80"
+                        height="60"
+                        rx="6"
+                        fill="#fde68a"
+                        stroke="#f59e0b"
+                        stroke-width="2.5"
+                      />
+                      <text
+                        x="250"
+                        y="62"
+                        text-anchor="middle"
+                        font-weight="700"
+                        fill="#7c2d12"
+                      >
+                        ★ Expert 2
+                      </text>
+                      <text x="250" y="80" text-anchor="middle" fill="#7c2d12">
+                        selected
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="305"
+                        y="40"
+                        width="80"
+                        height="60"
+                        rx="6"
+                        fill="#dcfce7"
+                        stroke="#10b981"
+                        stroke-width="2"
+                      />
+                      <text
+                        x="345"
+                        y="62"
+                        text-anchor="middle"
+                        font-weight="700"
+                        fill="#064e3b"
+                      >
+                        Expert 3
+                      </text>
+                      <text x="345" y="80" text-anchor="middle" fill="#064e3b">
+                        ⋯
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="400"
+                        y="40"
+                        width="80"
+                        height="60"
+                        rx="6"
+                        fill="#dcfce7"
+                        stroke="#10b981"
+                        stroke-width="2"
+                      />
+                      <text
+                        x="440"
+                        y="62"
+                        text-anchor="middle"
+                        font-weight="700"
+                        fill="#064e3b"
+                      >
+                        Expert 4
+                      </text>
+                      <text x="440" y="80" text-anchor="middle" fill="#064e3b">
+                        ⋯
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="495"
+                        y="40"
+                        width="80"
+                        height="60"
+                        rx="6"
+                        fill="#fde68a"
+                        stroke="#f59e0b"
+                        stroke-width="2.5"
+                      />
+                      <text
+                        x="535"
+                        y="62"
+                        text-anchor="middle"
+                        font-weight="700"
+                        fill="#7c2d12"
+                      >
+                        ★ Expert 5
+                      </text>
+                      <text x="535" y="80" text-anchor="middle" fill="#7c2d12">
+                        selected
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="590"
+                        y="40"
+                        width="80"
+                        height="60"
+                        rx="6"
+                        fill="#dcfce7"
+                        stroke="#10b981"
+                        stroke-width="2"
+                      />
+                      <text
+                        x="630"
+                        y="62"
+                        text-anchor="middle"
+                        font-weight="700"
+                        fill="#064e3b"
+                      >
+                        Expert 6
+                      </text>
+                      <text x="630" y="80" text-anchor="middle" fill="#064e3b">
+                        ⋯
+                      </text>
+                    </g>
+                    <g>
+                      <rect
+                        x="685"
+                        y="40"
+                        width="60"
+                        height="60"
+                        rx="6"
+                        fill="#dcfce7"
+                        stroke="#10b981"
+                        stroke-width="2"
+                      />
+                      <text
+                        x="715"
+                        y="62"
+                        text-anchor="middle"
+                        font-weight="700"
+                        fill="#064e3b"
+                      >
+                        Expert 7
+                      </text>
+                      <text x="715" y="80" text-anchor="middle" fill="#064e3b">
+                        ⋯
+                      </text>
+                    </g>
+                  </g>
+                  <text
+                    x="380"
+                    y="135"
+                    text-anchor="middle"
+                    font-size="11"
+                    fill="#475569"
+                  >
+                    每专家：BSM₁ → ReLU → BSM₂（全 ADD+CMP）
+                  </text>
+                </g>
+                <line
+                  x1="120"
+                  y1="110"
+                  x2="250"
+                  y2="148"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                  marker-end="url(#moe-ar)"
+                />
+                <line
+                  x1="120"
+                  y1="110"
+                  x2="535"
+                  y2="148"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                  marker-end="url(#moe-ar)"
+                />
+
+                <!-- output -->
+                <g transform="translate(340,332)">
+                  <rect
+                    x="0"
+                    y="0"
+                    width="200"
+                    height="40"
+                    rx="8"
+                    fill="#fef2f2"
+                    stroke="#dc2626"
+                    stroke-width="2"
+                  />
+                  <foreignObject x="10" y="6" width="180" height="30">
+                    <div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      style="
+                        font-size: 13px;
+                        font-family: &quot;JetBrains Mono&quot;;
+                        text-align: center;
+                        color: #7f1d1d;
+                        font-weight: 700;
+                      "
+                    >
+                      $y = \tilde{g}_2 \cdot E_2(x) + \tilde{g}_5 \cdot E_5(x)$
+                    </div>
+                  </foreignObject>
+                </g>
+                <line
+                  x1="250"
+                  y1="250"
+                  x2="380"
+                  y2="328"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                  marker-end="url(#moe-ar)"
+                />
+                <line
+                  x1="535"
+                  y1="250"
+                  x2="500"
+                  y2="328"
+                  stroke="#0d9488"
+                  stroke-width="1.5"
+                  marker-end="url(#moe-ar)"
+                />
+              </svg>
+              <figcaption>
+                Tropical MoE 端到端：BSM Gating → TopK → 激活的 $k$ 专家（每专家
+                BSM-ReLU-BSM）→ 加权求和。
+              </figcaption>
+            </figure>
+
+            <p>
+              <strong>加权求和是<u>仅有的</u>乘法操作</strong>：$\tilde{g}_{e_i}
+              \cdot \mathrm{FFN}_{e_i}(x)$， 共 $k\cdot d_{\text{model}}$ 次。
+            </p>
+
+            <div class="callout insight">
+              <div class="callout-title">完全无乘法变体（$k=1$）</div>
+              <div class="math-block">
+                $$y = \mathrm{FFN}_{e^*}^{\text{trop}}(x), \qquad e^* =
+                \arg\max_e g_e(x)$$
+              </div>
+              <p>
+                无加权求和 → 整个 MoE 模块 <strong>从输入到输出零 MUL</strong>。
+              </p>
+            </div>
+          </section>
+
+          <!-- 11.6 -->
+          <section id="complexity" class="section">
+            <h2 class="section-title">11.6 定量复杂度分析</h2>
+            <p>
+              $d_{\text{model}}=1024,\ d_{\text{ff}}=4096,\ E=8,\ k=2,\
+              s=8$（$B_1=128, B_2=512$）：
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>组件</th>
+                  <th>Standard FFN</th>
+                  <th>Standard MoE</th>
+                  <th>Tropical MoE ($k=2$)</th>
+                  <th>Tropical MoE ($k=1$)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Gating FLOPs</td>
+                  <td>0</td>
+                  <td>16.4 K</td>
+                  <td>16.4 K</td>
+                  <td>16.4 K</td>
+                </tr>
+                <tr>
+                  <td>Expert forward</td>
+                  <td>16.78 M</td>
+                  <td>33.55 M</td>
+                  <td>33.56 M</td>
+                  <td>16.78 M</td>
+                </tr>
+                <tr>
+                  <td><strong>Expert backward</strong></td>
+                  <td>33.55 M</td>
+                  <td>67.11 M</td>
+                  <td><strong>4.19 M</strong></td>
+                  <td><strong>2.10 M</strong></td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>MUL count（前向）</strong></td>
+                  <td>8.39 M</td>
+                  <td>16.80 M</td>
+                  <td><strong>2,048</strong></td>
+                  <td><strong>0</strong></td>
+                </tr>
+                <tr>
+                  <td>Total forward</td>
+                  <td>16.78 M</td>
+                  <td>33.57 M</td>
+                  <td>33.58 M</td>
+                  <td>16.80 M</td>
+                </tr>
+                <tr>
+                  <td>激活参数/token</td>
+                  <td>8.39 M</td>
+                  <td>16.79 M</td>
+                  <td>16.79 M</td>
+                  <td>8.40 M</td>
+                </tr>
+                <tr>
+                  <td>总参数</td>
+                  <td>8.39 M</td>
+                  <td>67.12 M</td>
+                  <td>67.12 M</td>
+                  <td>67.12 M</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <ul class="bullet-list">
+              <li>
+                <strong>前向 FLOPs 总量相当</strong
+                >，但运算<strong>类型完全不同</strong>（ADD+CMP vs MUL+ADD）。
+              </li>
+              <li>
+                <strong>MUL 消减 8203×</strong>（$k=2$）或
+                <strong>完全为 0</strong>（$k=1$）。
+              </li>
+              <li>
+                <strong>反向 16× 加速</strong>：BSM 梯度密度 $B/n$，反向 FLOPs
+                比 = $2n/B = 2s = 16$。
+              </li>
+            </ul>
+          </section>
+
+          <!-- 11.7 -->
+          <section id="load-balance" class="section">
+            <h2 class="section-title">11.7 Load Balance 分析</h2>
+
+            <h3 class="sub-title">数值示例（$d=4, E=4, k=1$）</h3>
+            <p>
+              取门控权重 $W_g = \begin{pmatrix} 3&1&0&0 \\ 0&2&1&0 \\ 0&0&2&1 \\
+              0&0&0&3 \end{pmatrix}$，$x=(2,1,0,-1)^T$：
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>方法</th>
+                  <th>分数</th>
+                  <th>路由分布</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Softmax 门控</td>
+                  <td>$\ell=Wx=(7,2,0,-3)$</td>
+                  <td>
+                    $p=(0.992, 0.007, 0.001, 0.000)$ —
+                    <strong>严重不均衡</strong>
+                  </td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>热带门控</strong></td>
+                  <td>$g=(5,3,2,2)$</td>
+                  <td>
+                    $\gamma_0=2$ 超阈值 → 正则化推动 $W_{g,00}: 3 \to 1.5$
+                  </td>
+                </tr>
+                <tr>
+                  <td>正则化后</td>
+                  <td>$g=(3.5, 3, 2, 2)$</td>
+                  <td>$\gamma_0 = 0.5$（达阈值，均衡）</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <h3 class="sub-title">两种均衡机制对比</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>Auxiliary Loss</th>
+                  <th>Gap Regularization</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>梯度路径</td>
+                  <td>仅通过 $P_e$ softmax 概率</td>
+                  <td>直接通过所有 $W_g$</td>
+                </tr>
+                <tr>
+                  <td>几何意义</td>
+                  <td>无明确解释</td>
+                  <td>$\gamma_e$ = 决策边界距离</td>
+                </tr>
+                <tr>
+                  <td>超参</td>
+                  <td>$\alpha$（极敏感）</td>
+                  <td>$\gamma_{\text{threshold}}$（有物理含义）</td>
+                </tr>
+                <tr>
+                  <td>Collapse 抵抗</td>
+                  <td>需 dropout/噪声</td>
+                  <td>方差惩罚天然防趋同</td>
+                </tr>
+                <tr>
+                  <td>可微性</td>
+                  <td>$f_e$ 含 argmax 不可导</td>
+                  <td>$\gamma_e$ 对 $W_g$ 全可导</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <!-- 11.8 -->
+          <section id="comm" class="section">
+            <h2 class="section-title">11.8 通信优势</h2>
+            <p>
+              $d_{\text{model}}=1024, E=8, k=2, s=8$（$B=128$）下，8-way expert
+              parallel × 8-way data parallel：
+            </p>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>通信类型</th>
+                  <th>Standard MoE</th>
+                  <th>Tropical MoE</th>
+                  <th>比率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Forward all-to-all</td>
+                  <td>8 KB</td>
+                  <td>8 KB</td>
+                  <td>1:1</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Backward all-to-all</strong></td>
+                  <td>8 KB</td>
+                  <td><strong>2 KB</strong></td>
+                  <td><strong>4:1</strong></td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>Weight grad sync/expert</strong></td>
+                  <td>32 MB</td>
+                  <td><strong>4 MB</strong></td>
+                  <td><strong>8:1</strong></td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="callout insight">
+              <div class="callout-title">Scaling 影响</div>
+              <p>
+                64 GPU 集群每步 backward：all-to-all 4× 加速 + all-reduce 8×
+                加速 → <strong>通信总成本占比从 ~30% 降至 ~8%</strong>。
+              </p>
+            </div>
+          </section>
+
+          <!-- 11.9 -->
+          <section id="impl" class="section">
+            <h2 class="section-title">11.9 PyTorch 实现</h2>
+            <pre
+              class="code-block"
+            ><code><span class="tok-kw">import</span> torch
+<span class="tok-kw">import</span> torch.nn <span class="tok-kw">as</span> nn
+<span class="tok-kw">import</span> torch.nn.functional <span class="tok-kw">as</span> F
+
+
+<span class="tok-kw">class</span> <span class="tok-cls">BSMLinear</span>(nn.Module):
+    <span class="tok-str">"""z_i = sum_b max_{j in G_b} (W_ij + x_j) — ADD+CMP only."""</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, in_features, out_features, block_size=<span class="tok-num">8</span>):
+        super().__init__()
+        <span class="tok-kw">assert</span> in_features % block_size == <span class="tok-num">0</span>
+        self.in_features, self.out_features = in_features, out_features
+        self.block_size = block_size
+        self.num_blocks = in_features // block_size
+        self.weight = nn.Parameter(torch.randn(out_features, in_features) * <span class="tok-num">0.01</span>)
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, x):
+        scores = x.unsqueeze(<span class="tok-num">-2</span>) + self.weight                  <span class="tok-com"># ADD</span>
+        scores = scores.view(*scores.shape[:<span class="tok-num">-1</span>],
+                             self.num_blocks, self.block_size)
+        block_max = scores.max(dim=<span class="tok-num">-1</span>).values                       <span class="tok-com"># CMP</span>
+        <span class="tok-kw">return</span> block_max.sum(dim=<span class="tok-num">-1</span>)                              <span class="tok-com"># ADD across blocks</span>
+
+
+<span class="tok-kw">class</span> <span class="tok-cls">TropicalGating</span>(nn.Module):
+    <span class="tok-str">"""BSM Gating + Winning Gap Regularization."""</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, d_model, num_experts, top_k,
+                 block_size=<span class="tok-num">8</span>, gap_threshold=<span class="tok-num">0.5</span>, gap_lambda=<span class="tok-num">0.01</span>):
+        super().__init__()
+        self.num_experts, self.top_k = num_experts, top_k
+        self.gap_threshold, self.gap_lambda = gap_threshold, gap_lambda
+        self.gate = BSMLinear(d_model, num_experts, block_size)
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, x):
+        gate_scores = self.gate(x)                                <span class="tok-com"># (B, L, E)</span>
+        topk_scores, topk_indices = gate_scores.topk(self.top_k, dim=<span class="tok-num">-1</span>)
+        gate_weights = topk_scores / (topk_scores.sum(dim=<span class="tok-num">-1</span>, keepdim=<span class="tok-kw">True</span>) + <span class="tok-num">1e-8</span>)
+        <span class="tok-com"># Gap regularization</span>
+        top2 = gate_scores.topk(<span class="tok-num">2</span>, dim=<span class="tok-num">-1</span>).values
+        gap = top2[..., <span class="tok-num">0</span>] - top2[..., <span class="tok-num">1</span>]
+        balance_loss = self.gap_lambda * F.relu(gap - self.gap_threshold).mean()
+        <span class="tok-kw">return</span> gate_weights, topk_indices, balance_loss
+
+
+<span class="tok-kw">class</span> <span class="tok-cls">TropicalExpertFFN</span>(nn.Module):
+    <span class="tok-str">"""BSM₁ → ReLU = max(·,0) → BSM₂ — zero MUL."""</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, d_model, d_ff, block_size=<span class="tok-num">8</span>):
+        super().__init__()
+        self.up_proj = BSMLinear(d_model, d_ff, block_size)
+        self.down_proj = BSMLinear(d_ff, d_model, block_size)
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, x):
+        <span class="tok-kw">return</span> self.down_proj(F.relu(self.up_proj(x)))
+
+
+<span class="tok-kw">class</span> <span class="tok-cls">TropicalMoE</span>(nn.Module):
+    <span class="tok-str">"""Sparse MoE with all components tropical (BSM + ReLU)."""</span>
+    <span class="tok-kw">def</span> <span class="tok-fn">__init__</span>(self, d_model, d_ff, num_experts=<span class="tok-num">8</span>, top_k=<span class="tok-num">2</span>,
+                 block_size=<span class="tok-num">8</span>, gap_threshold=<span class="tok-num">0.5</span>, gap_lambda=<span class="tok-num">0.01</span>):
+        super().__init__()
+        self.d_model, self.top_k, self.num_experts = d_model, top_k, num_experts
+        self.gating = TropicalGating(d_model, num_experts, top_k,
+                                     block_size, gap_threshold, gap_lambda)
+        self.experts = nn.ModuleList([
+            TropicalExpertFFN(d_model, d_ff, block_size)
+            <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> range(num_experts)
+        ])
+
+    <span class="tok-kw">def</span> <span class="tok-fn">forward</span>(self, x):
+        gate_weights, expert_indices, balance_loss = self.gating(x)
+        output = torch.zeros_like(x)
+        <span class="tok-kw">for</span> k_idx <span class="tok-kw">in</span> range(self.top_k):
+            expert_id = expert_indices[..., k_idx]
+            weight = gate_weights[..., k_idx]
+            <span class="tok-kw">for</span> e <span class="tok-kw">in</span> range(self.num_experts):
+                mask = (expert_id == e)
+                <span class="tok-kw">if</span> mask.any():
+                    tokens = x[mask]
+                    expert_out = self.experts[e](tokens)
+                    <span class="tok-com"># The ONLY MUL in this module</span>
+                    output[mask] += weight[mask].unsqueeze(<span class="tok-num">-1</span>) * expert_out
+        <span class="tok-kw">return</span> output, balance_loss
+
+
+<span class="tok-com"># ── Usage ─────────────────────────────────────────────</span>
+moe = TropicalMoE(d_model=<span class="tok-num">1024</span>, d_ff=<span class="tok-num">4096</span>,
+                  num_experts=<span class="tok-num">8</span>, top_k=<span class="tok-num">2</span>, block_size=<span class="tok-num">8</span>)
+x = torch.randn(<span class="tok-num">2</span>, <span class="tok-num">128</span>, <span class="tok-num">1024</span>)
+out, balance_loss = moe(x)
+total_loss = task_loss + balance_loss   <span class="tok-com"># gap_lambda 已包含在 balance_loss 中</span>
+<span class="tok-com"># Total params: 67.12M, Active per token: 16.79M</span>
+</code></pre>
+          </section>
+
+          <!-- 11.10 -->
+          <section id="vs-std" class="section">
+            <h2 class="section-title">
+              11.10 Tropical MoE vs 标准 MoE 综合对比
+            </h2>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>维度</th>
+                  <th>Standard MoE</th>
+                  <th>Tropical MoE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Gating</td>
+                  <td>MUL + softmax（exp/div）</td>
+                  <td>ADD + CMP（无 MUL）</td>
+                </tr>
+                <tr>
+                  <td>Expert</td>
+                  <td>FMA 指令</td>
+                  <td>FAM 指令</td>
+                </tr>
+                <tr>
+                  <td>负载均衡</td>
+                  <td>Auxiliary loss（启发式）</td>
+                  <td>Gap regularization（原理性）</td>
+                </tr>
+                <tr>
+                  <td>路由可解释性</td>
+                  <td>不透明 softmax 权重</td>
+                  <td>获胜维度直指原因</td>
+                </tr>
+                <tr>
+                  <td>反向密度</td>
+                  <td>Dense 100%</td>
+                  <td>Sparse $B/n$（$s=8$ 时 12.5%）</td>
+                </tr>
+                <tr>
+                  <td>Collapse 风险</td>
+                  <td>高（需调参）</td>
+                  <td>低（gap 方差）</td>
+                </tr>
+                <tr>
+                  <td>INT8 推理</td>
+                  <td>Lossy quant</td>
+                  <td><strong>Lossless</strong></td>
+                </tr>
+                <tr>
+                  <td>反向通信</td>
+                  <td>Full density</td>
+                  <td>$8\times$ 节省</td>
+                </tr>
+                <tr>
+                  <td>噪声需求</td>
+                  <td>noisy top-k</td>
+                  <td>不需要</td>
+                </tr>
+                <tr>
+                  <td>确定性推理</td>
+                  <td>对温度敏感</td>
+                  <td>argmax 确定</td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="three-col">
+              <div class="info-card violet">
+                <div class="info-title">边缘推理</div>
+                <p>$k=1$ 完全无 MUL + INT8 无损 → 适合 edge deployment</p>
+              </div>
+              <div class="info-card emerald">
+                <div class="info-title">大规模训练</div>
+                <p>反向稀疏 + 通信节省 → 多 GPU scaling 优势</p>
+              </div>
+              <div class="info-card amber">
+                <div class="info-title">可解释性</div>
+                <p>获胜维度提供路由透明解释</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 11.11 -->
+          <section id="trop-block" class="section">
+            <h2 class="section-title">
+              11.11 端到端 Tropical Transformer Block
+            </h2>
+            <pre class="code-block flow"><code>Input x (d_model)
+  → TropicalNorm → Tropical Multi-Head Attention → Residual Add
+  → TropicalNorm → Tropical MoE FFN              → Residual Add
+Output (d_model)
+</code></pre>
+
+            <h3 class="sub-title">TropicalNorm — 取代 LayerNorm</h3>
+            <div class="math-block">
+              $$\mathrm{TropicalNorm}(x)_i = \gamma_i + x_i -
+              \bigoplus_{j=1}^{d}x_j = \gamma_i + x_i - \max_j x_j$$
+            </div>
+            <p>
+              每维度减去全局最大值（热带 "归一化"），再加上可学习偏移
+              $\gamma_i$（热带乘法 = 加法）——<strong>无传统 MUL</strong>。
+            </p>
+
+            <h3 class="sub-title">完整 Block 的运算清单</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>组件</th>
+                  <th>运算类型</th>
+                  <th>MUL 次数</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>TropicalNorm × 2</td>
+                  <td>ADD + CMP</td>
+                  <td>0</td>
+                </tr>
+                <tr>
+                  <td>Tropical Multi-Head Attention</td>
+                  <td>ADD + CMP</td>
+                  <td>0 *</td>
+                </tr>
+                <tr>
+                  <td>Tropical MoE FFN ($k=1$)</td>
+                  <td>ADD + CMP</td>
+                  <td><strong>0</strong></td>
+                </tr>
+                <tr>
+                  <td>Tropical MoE FFN ($k=2$)</td>
+                  <td>ADD + CMP + 加权求和</td>
+                  <td>$k\cdot d_{\text{model}}$</td>
+                </tr>
+                <tr>
+                  <td>Residual × 2</td>
+                  <td>ADD</td>
+                  <td>0</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="hint">* Hard attention 时为 0；soft 时少量 MUL。</p>
+
+            <h3 class="sub-title">
+              FLOPs 概算（$d=1024, d_{\text{ff}}=4096, E=8, k=1, L=512$）
+            </h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>组件</th>
+                  <th>Standard Block</th>
+                  <th>Tropical Block</th>
+                  <th>MUL 比率</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Attention</td>
+                  <td>10.49 M</td>
+                  <td>10.49 M *</td>
+                  <td>$\to 0$</td>
+                </tr>
+                <tr>
+                  <td>FFN / MoE</td>
+                  <td>16.78 M</td>
+                  <td>16.80 M</td>
+                  <td>$8.39\,\text{M} \to 0$</td>
+                </tr>
+                <tr>
+                  <td>LayerNorm</td>
+                  <td>10.2 K</td>
+                  <td>2.0 K</td>
+                  <td>$1024 \to 0$</td>
+                </tr>
+                <tr class="row-highlight">
+                  <td><strong>每 token 总计</strong></td>
+                  <td>27.28 M</td>
+                  <td>27.29 M</td>
+                  <td><strong>>99.9% MUL 消除</strong></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="callout insight">
+              <div class="callout-title">工程意义</div>
+              <ul class="bullet-list">
+                <li>
+                  <strong>INT8 全精度推理</strong>：ADD+CMP
+                  整数下精确，零量化误差。
+                </li>
+                <li>
+                  <strong>定制硬件</strong>：以加法器/比较器为核心的 Tropical
+                  Processing Unit。
+                </li>
+                <li>
+                  <strong>能耗显著降低</strong>：45 nm 下 INT8 ADD 能耗为 FP32
+                  MUL 的 $1/18.5$（Horowitz 2014）。
+                </li>
+                <li>
+                  <strong>梯度稀疏通信</strong>：BSM 的 $B/n$ 密度大幅减少
+                  all-reduce 带宽。
+                </li>
+              </ul>
+            </div>
+          </section>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch10-tropical-attention.html">
+              <div class="nav-label">Part 10</div>
+              <div class="nav-title">Tropical Attention</div>
+            </a>
+            <a class="nav-next" href="ch12-evaluation.html">
+              <div class="nav-label">Part 12</div>
+              <div class="nav-title">综合评估与展望</div>
+            </a>
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

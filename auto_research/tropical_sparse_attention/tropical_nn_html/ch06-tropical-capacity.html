@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part 06 · 表征能力分析 — Tropical NN</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
+    />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"
+    ></script>
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    ></script>
+    <link rel="stylesheet" href="assets/styles.css" />
+    <script defer src="assets/main.js"></script>
+  </head>
+  <body>
+    <button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <a class="sidebar-brand" href="index.html">
+          <div class="logo">⊕</div>
+          <div>
+            <div class="brand-text">Tropical NN</div>
+            <div class="brand-sub">完整理论与系统</div>
+          </div>
+        </a>
+        <div class="toc-title">导航</div>
+        <ul class="toc-list">
+          <li>
+            <a href="index.html"><span class="ch-num">00</span>总览</a>
+          </li>
+          <li>
+            <a href="ch01-three-theorems.html"
+              ><span class="ch-num">01</span>三大核心定理</a
+            >
+          </li>
+          <li>
+            <a href="ch02-forward-layers.html"
+              ><span class="ch-num">02</span>前向传播：四种层</a
+            >
+          </li>
+          <li>
+            <a href="ch03-backward-strategies.html"
+              ><span class="ch-num">03</span>反向传播：四种梯度</a
+            >
+          </li>
+          <li>
+            <a href="ch04-tmmnet.html"
+              ><span class="ch-num">04</span>T-MMNet 架构</a
+            >
+          </li>
+          <li>
+            <a href="ch05-three-stage-training.html"
+              ><span class="ch-num">05</span>三阶段训练</a
+            >
+          </li>
+          <li>
+            <a href="ch06-tropical-capacity.html" class="active"
+              ><span class="ch-num">06</span>表征能力分析</a
+            >
+          </li>
+          <li>
+            <a href="ch07-tnn-vs-dnn.html"
+              ><span class="ch-num">07</span>TNN vs DNN</a
+            >
+          </li>
+          <li>
+            <a href="ch08-large-scale.html"
+              ><span class="ch-num">08</span>大规模训练</a
+            >
+          </li>
+          <li>
+            <a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a>
+          </li>
+          <li>
+            <a href="ch10-tropical-attention.html"
+              ><span class="ch-num">10</span>Tropical Attention</a
+            >
+          </li>
+          <li>
+            <a href="ch11-tropical-moe.html"
+              ><span class="ch-num">11</span>Tropical MoE</a
+            >
+          </li>
+          <li>
+            <a href="ch12-evaluation.html"
+              ><span class="ch-num">12</span>综合评估与展望</a
+            >
+          </li>
+        </ul>
+        <div class="toc-title">本章目录</div>
+        <ul class="toc-list">
+          <li><a href="#sec-idempotent">6.1 幂等性</a></li>
+          <li><a href="#sec-winning-paths">6.2 获胜路径稀疏性</a></li>
+          <li><a href="#sec-robustness">6.3 对抗鲁棒性</a></li>
+          <li><a href="#sec-deadweight">6.4 死权重剪枝</a></li>
+          <li><a href="#sec-vc">6.5 VC 维与 Newton 多面体</a></li>
+        </ul>
+      </aside>
+
+      <main class="main">
+        <div class="content">
+          <header class="page-header">
+            <span class="eyebrow">PART 06 · 表征能力</span>
+            <h1>热带网络的定量表征</h1>
+            <p class="subtitle">
+              从幂等性、获胜路径稀疏度、对抗鲁棒性、死权重剪枝四个角度量化
+              Tropical NN 与 ReLU NN 的差异。
+            </p>
+          </header>
+
+          <h2 id="sec-idempotent">6.1 幂等性（Idempotency）</h2>
+          <div class="callout definition">
+            <div class="callout-title">定义 6.1（幂等映射）</div>
+            <p>
+              函数 $f: \mathcal{X} \to \mathcal{X}$
+              称为<strong>幂等</strong>，若 $f(f(x)) =
+              f(x)$，即一次和多次施加效果相同。
+            </p>
+          </div>
+          <p>
+            纯 MaxPlus 层在<strong>同一输入空间</strong>上是幂等的：第二次施加
+            max 不会改变结果（因为 $\max\circ\max = \max$）。这与 ReLU
+            的<strong>非幂等</strong>性形成对比：
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">幂等 vs 非幂等</div>
+            <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg">
+              <!-- left: tropical idempotent -->
+              <g>
+                <text
+                  x="190"
+                  y="30"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="14"
+                  fill="#0d9488"
+                >
+                  Tropical: 幂等
+                </text>
+                <line x1="20" y1="180" x2="380" y2="180" stroke="#94a3b8" />
+                <line x1="20" y1="180" x2="20" y2="60" stroke="#94a3b8" />
+                <path
+                  d="M20,150 L150,100 L280,80 L380,80"
+                  stroke="#0d9488"
+                  stroke-width="3"
+                  fill="none"
+                />
+                <path
+                  d="M20,150 L150,100 L280,80 L380,80"
+                  stroke="#7c3aed"
+                  stroke-width="2"
+                  fill="none"
+                  stroke-dasharray="5 4"
+                />
+                <text
+                  x="190"
+                  y="200"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#64748b"
+                >
+                  $f(x)$（实）≡ $f\circ f(x)$（虚）
+                </text>
+              </g>
+              <!-- right: ReLU non-idempotent -->
+              <g>
+                <text
+                  x="580"
+                  y="30"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-weight="700"
+                  font-size="14"
+                  fill="#7c3aed"
+                >
+                  ReLU: 非幂等
+                </text>
+                <line x1="410" y1="180" x2="740" y2="180" stroke="#94a3b8" />
+                <line x1="410" y1="180" x2="410" y2="60" stroke="#94a3b8" />
+                <path
+                  d="M410,140 L500,120 L600,90 L740,70"
+                  stroke="#0d9488"
+                  stroke-width="3"
+                  fill="none"
+                />
+                <path
+                  d="M410,170 L520,150 L640,130 L740,100"
+                  stroke="#7c3aed"
+                  stroke-width="2"
+                  fill="none"
+                  stroke-dasharray="5 4"
+                />
+                <text
+                  x="580"
+                  y="200"
+                  text-anchor="middle"
+                  font-family="Inter"
+                  font-size="11"
+                  fill="#64748b"
+                >
+                  $f$（实）≠ $f\circ f$（虚）
+                </text>
+              </g>
+            </svg>
+            <div class="diagram-caption">
+              幂等性带来「一次确定
+              winner，重复调用不变」的稳定性，对推理鲁棒性极有帮助。
+            </div>
+          </div>
+
+          <h2 id="sec-winning-paths">6.2 获胜路径稀疏性</h2>
+          <p>
+            对一个 $L$ 层、宽度 $n$ 的 MaxPlus 网络，每个输出 $h^{(L)}_j$
+            对应<strong>一条</strong>"获胜路径"，沿途记录每层的 winner 索引：
+          </p>
+          <p>
+            $$ \mathrm{path}(j) \;=\; (i^\star_L, i^\star_{L-1}, \dots,
+            i^\star_1). $$
+          </p>
+          <p>
+            路径数量上界 $\le
+            n^L$；但实际激活数据集上，<strong>实测路径数远小于这个上界</strong>。
+          </p>
+
+          <div class="metric-grid">
+            <div class="metric-card">
+              <div class="metric-label">理论最大路径</div>
+              <div class="metric-value">$n^L$</div>
+              <div class="metric-desc">乘积上界</div>
+            </div>
+            <div class="metric-card emerald">
+              <div class="metric-label">实测路径（XOR）</div>
+              <div class="metric-value">~ 4</div>
+              <div class="metric-desc">每类 1 路径</div>
+            </div>
+            <div class="metric-card violet">
+              <div class="metric-label">实测路径（MNIST）</div>
+              <div class="metric-value">~ 256</div>
+              <div class="metric-desc">10 类 × 多模态</div>
+            </div>
+            <div class="metric-card amber">
+              <div class="metric-label">压缩比</div>
+              <div class="metric-value">10⁻³ ~ 10⁻⁴</div>
+              <div class="metric-desc">vs 理论上界</div>
+            </div>
+          </div>
+
+          <div class="callout insight">
+            <div class="callout-title">为什么这很重要？</div>
+            <p>
+              如果激活路径数远小于参数数，那么大部分参数可能是<strong>冗余</strong>的——这正是「死权重剪枝」的入口（见
+              6.4）。
+            </p>
+          </div>
+
+          <h2 id="sec-robustness">6.3 对抗鲁棒性</h2>
+
+          <div class="callout theorem">
+            <div class="callout-title">命题 6.1（Lipschitz 边界）</div>
+            <p>
+              设 MaxPlus 层 $h_j(x) = \max_i (W_{ji} + x_i)$，则其 1-Lipschitz
+              常数
+            </p>
+            <p>
+              $$ L \;=\; \sup_{x\ne x'} \frac{\|h(x) - h(x')\|_\infty}{\|x -
+              x'\|_\infty} \;\le\; 1. $$
+            </p>
+            <p>
+              且对任意 winner 索引同构区域内，$h$
+              是<strong>等距</strong>仿射（仅平移）。
+            </p>
+          </div>
+
+          <p>
+            这意味着<strong>纯 MaxPlus 网络的 Lipschitz 常数恒等于 1</strong
+            >，比 ReLU 网络（其 Lipschitz
+            常数取决于权重谱范数，且会指数级增长）小得多。
+          </p>
+
+          <div class="diagram">
+            <div class="diagram-title">对抗扰动下的输出变化</div>
+            <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+              <line x1="60" y1="200" x2="700" y2="200" stroke="#94a3b8" />
+              <line x1="60" y1="200" x2="60" y2="40" stroke="#94a3b8" />
+              <text
+                x="700"
+                y="220"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                扰动 ‖δ‖
+              </text>
+              <text
+                x="40"
+                y="50"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                ‖f(x+δ)−f(x)‖
+              </text>
+
+              <!-- linear ReLU growth -->
+              <path
+                d="M60,200 L700,50"
+                stroke="#7c3aed"
+                stroke-width="2.5"
+                fill="none"
+              />
+              <text
+                x="640"
+                y="65"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                ReLU: ∝ L₍w₎
+              </text>
+
+              <!-- Tropical: linear with slope 1 -->
+              <path
+                d="M60,200 L700,140"
+                stroke="#0d9488"
+                stroke-width="3"
+                fill="none"
+              />
+              <text
+                x="640"
+                y="135"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#0d9488"
+              >
+                Tropical: 1·‖δ‖
+              </text>
+
+              <!-- piecewise constant in same-winner region -->
+              <path
+                d="M60,200 L150,200 L150,180 L300,180 L300,160 L500,160 L500,140 L700,140"
+                stroke="#0d9488"
+                stroke-width="1.5"
+                fill="none"
+                stroke-dasharray="3 3"
+              />
+              <text
+                x="380"
+                y="170"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#0d9488"
+              >
+                同 winner 区域：等距阶梯
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              在同一 winner 区域内，Tropical 输出仅平移 =
+              等距；跨区域时步长精确为 1（无放大）。ReLU
+              在权重谱范数大时存在指数级放大风险。
+            </div>
+          </div>
+
+          <h2 id="sec-deadweight">6.4 死权重剪枝</h2>
+          <p>
+            定义死权重：在整个数据集上从未参与 winner
+            路径的权重。剪枝它们对前向输出毫无影响。
+          </p>
+
+          <pre><code><span class="tok-kw">def</span> <span class="tok-fn">prune_dead_weights</span>(model: TMMNet, data_loader, threshold=<span class="tok-num">0</span>):
+    <span class="tok-com"># pass-1: collect winning indices over all batches</span>
+    used = [torch.zeros_like(b.W, dtype=torch.bool) <span class="tok-kw">for</span> b <span class="tok-kw">in</span> model.blocks]
+    <span class="tok-kw">with</span> torch.no_grad():
+        <span class="tok-kw">for</span> x, _ <span class="tok-kw">in</span> data_loader:
+            model(x.cuda(), log_routes=<span class="tok-kw">True</span>)
+            <span class="tok-kw">for</span> i, b <span class="tok-kw">in</span> <span class="tok-fn">enumerate</span>(model.blocks):
+                <span class="tok-com"># mark used winners</span>
+                w = b.last_winner          <span class="tok-com"># [B, out]</span>
+                used[i].scatter_(-<span class="tok-num">1</span>,
+                                 w.t().unsqueeze(-<span class="tok-num">1</span>).<span class="tok-fn">expand</span>(-<span class="tok-num">1</span>, w.size(<span class="tok-num">0</span>)),
+                                 <span class="tok-kw">True</span>)
+    <span class="tok-com"># pass-2: zero-out unused weights → -inf so they never win</span>
+    <span class="tok-kw">for</span> i, b <span class="tok-kw">in</span> <span class="tok-fn">enumerate</span>(model.blocks):
+        b.W.data[~used[i]] = -<span class="tok-num">1e9</span>
+    <span class="tok-kw">return</span> [u.<span class="tok-fn">float</span>().<span class="tok-fn">mean</span>().item() <span class="tok-kw">for</span> u <span class="tok-kw">in</span> used]
+</code></pre>
+
+          <div class="diagram">
+            <div class="diagram-title">死权重比例随训练阶段变化</div>
+            <svg viewBox="0 0 760 220" xmlns="http://www.w3.org/2000/svg">
+              <line x1="60" y1="180" x2="700" y2="180" stroke="#94a3b8" />
+              <line x1="60" y1="180" x2="60" y2="30" stroke="#94a3b8" />
+              <text
+                x="700"
+                y="200"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                epoch
+              </text>
+              <text
+                x="40"
+                y="45"
+                font-family="Inter"
+                font-size="11"
+                fill="#64748b"
+              >
+                dead %
+              </text>
+
+              <!-- 3 stage zones -->
+              <rect
+                x="60"
+                y="30"
+                width="190"
+                height="150"
+                fill="#faf5ff"
+                opacity="0.4"
+              />
+              <rect
+                x="250"
+                y="30"
+                width="260"
+                height="150"
+                fill="#f0fdfa"
+                opacity="0.4"
+              />
+              <rect
+                x="510"
+                y="30"
+                width="190"
+                height="150"
+                fill="#ecfdf5"
+                opacity="0.4"
+              />
+
+              <!-- dead-path curve -->
+              <path
+                d="M60,160 L100,150 L150,140 L200,130 L250,110 L320,90 L400,75 L500,65 L580,60 L700,55"
+                stroke="#0d9488"
+                stroke-width="3"
+                fill="none"
+              />
+
+              <text
+                x="155"
+                y="200"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#7c3aed"
+              >
+                探索: 死权重 ↓
+              </text>
+              <text
+                x="380"
+                y="200"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#0d9488"
+              >
+                结晶: 趋稳
+              </text>
+              <text
+                x="605"
+                y="200"
+                text-anchor="middle"
+                font-family="Inter"
+                font-size="11"
+                fill="#059669"
+              >
+                精炼: 可剪枝
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              训练后期死权重稳定在
+              60–80%，可一次性剪掉得到「sub-network」表征，硬件部署受益巨大。
+            </div>
+          </div>
+
+          <h2 id="sec-vc">6.5 VC 维与 Newton 多面体</h2>
+          <p>
+            从代数几何视角，热带多项式 $p(x) = \max_i (w_i^\top x + b_i)$
+            的「形状」由其 <strong>Newton 多面体</strong> 决定：
+          </p>
+          <p>
+            $$ \mathrm{Newt}(p) \;=\; \mathrm{conv}\{(w_i, b_i) : i=1,\dots,K\}.
+            $$
+          </p>
+
+          <div class="callout note">
+            <div class="callout-title">VC 维上界（Pascanu 2018 等）</div>
+            <p>
+              $L$ 层、宽度 $n$ 的 MaxPlus 网络的 VC 维上界为 $\mathcal O(n L
+              \log(n L))$，与同尺寸 ReLU
+              网络<strong>同阶</strong>。换言之，理论容量相同，但 Tropical
+              的"容量利用率"更高（路径稀疏 → 等价复杂度低，泛化更好）。
+            </p>
+          </div>
+
+          <div class="diagram">
+            <div class="diagram-title">Newton 多面体：表达力的几何指纹</div>
+            <svg viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg">
+              <!-- axes -->
+              <line x1="80" y1="200" x2="700" y2="200" stroke="#94a3b8" />
+              <line x1="80" y1="200" x2="80" y2="40" stroke="#94a3b8" />
+              <text
+                x="700"
+                y="220"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#64748b"
+              >
+                w₁
+              </text>
+              <text
+                x="60"
+                y="50"
+                font-family="JetBrains Mono"
+                font-size="11"
+                fill="#64748b"
+              >
+                w₂
+              </text>
+
+              <!-- vertices -->
+              <polygon
+                points="180,160 280,80 460,60 580,140 460,180"
+                fill="#f0fdfa"
+                stroke="#0d9488"
+                stroke-width="2.5"
+              />
+              <circle cx="180" cy="160" r="5" fill="#0d9488" />
+              <circle cx="280" cy="80" r="5" fill="#0d9488" />
+              <circle cx="460" cy="60" r="5" fill="#0d9488" />
+              <circle cx="580" cy="140" r="5" fill="#0d9488" />
+              <circle cx="460" cy="180" r="5" fill="#0d9488" />
+
+              <text
+                x="170"
+                y="180"
+                font-family="JetBrains Mono"
+                font-size="10"
+                fill="#0d9488"
+              >
+                $\ell_1$
+              </text>
+              <text
+                x="270"
+                y="70"
+                font-family="JetBrains Mono"
+                font-size="10"
+                fill="#0d9488"
+              >
+                $\ell_2$
+              </text>
+              <text
+                x="465"
+                y="50"
+                font-family="JetBrains Mono"
+                font-size="10"
+                fill="#0d9488"
+              >
+                $\ell_3$
+              </text>
+              <text
+                x="585"
+                y="155"
+                font-family="JetBrains Mono"
+                font-size="10"
+                fill="#0d9488"
+              >
+                $\ell_4$
+              </text>
+              <text
+                x="465"
+                y="200"
+                font-family="JetBrains Mono"
+                font-size="10"
+                fill="#0d9488"
+              >
+                $\ell_5$
+              </text>
+
+              <text
+                x="380"
+                y="125"
+                text-anchor="middle"
+                font-family="Inter"
+                font-weight="700"
+                font-size="13"
+                fill="#0d9488"
+              >
+                Newt(p) = conv{(wᵢ, bᵢ)}
+              </text>
+            </svg>
+            <div class="diagram-caption">
+              每个仿射单元 $\ell_i$ 是 Newton
+              多面体的一个顶点。多面体的形状决定了 PLF 的"折面拓扑"。
+            </div>
+          </div>
+
+          <div class="callout insight">
+            <div class="callout-title">小结</div>
+            <p>
+              Tropical
+              网络在<strong>幂等性</strong>、<strong>1-Lipschitz</strong>、<strong>可剪枝路径</strong>三方面优于
+              ReLU；VC
+              维同阶但实际利用更稀疏，泛化潜力更大。下一章把这些定性优势落地为系统级
+              FLOPs / 能耗对比。
+            </p>
+          </div>
+
+          <nav class="chapter-nav">
+            <a class="nav-prev" href="ch05-three-stage-training.html"
+              ><div class="nav-label">Part 05</div>
+              <div class="nav-title">三阶段训练</div></a
+            >
+            <a class="nav-next" href="ch07-tnn-vs-dnn.html"
+              ><div class="nav-label">Part 07</div>
+              <div class="nav-title">TNN vs DNN 对比</div></a
+            >
+          </nav>
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

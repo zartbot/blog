@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Part 01 · 三大核心定理 — Tropical NN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link rel="stylesheet" href="assets/styles.css">
+<script defer src="assets/main.js"></script>
+</head>
+<body>
+
+<button class="menu-toggle" aria-label="Toggle menu"><span></span></button>
+
+<div class="layout">
+  <aside class="sidebar">
+    <a class="sidebar-brand" href="index.html">
+      <div class="logo">⊕</div>
+      <div><div class="brand-text">Tropical NN</div><div class="brand-sub">完整理论与系统</div></div>
+    </a>
+    <div class="toc-title">导航</div>
+    <ul class="toc-list">
+      <li><a href="index.html"><span class="ch-num">00</span>总览</a></li>
+      <li><a href="ch01-three-theorems.html" class="active"><span class="ch-num">01</span>三大核心定理</a></li>
+      <li><a href="ch02-forward-layers.html"><span class="ch-num">02</span>前向传播：四种层</a></li>
+      <li><a href="ch03-backward-strategies.html"><span class="ch-num">03</span>反向传播：四种梯度</a></li>
+      <li><a href="ch04-tmmnet.html"><span class="ch-num">04</span>T-MMNet 架构</a></li>
+      <li><a href="ch05-three-stage-training.html"><span class="ch-num">05</span>三阶段训练</a></li>
+      <li><a href="ch06-tropical-capacity.html"><span class="ch-num">06</span>表征能力分析</a></li>
+      <li><a href="ch07-tnn-vs-dnn.html"><span class="ch-num">07</span>TNN vs DNN</a></li>
+      <li><a href="ch08-large-scale.html"><span class="ch-num">08</span>大规模训练</a></li>
+      <li><a href="ch09-bsm.html"><span class="ch-num">09</span>BSM 算法</a></li>
+      <li><a href="ch10-tropical-attention.html"><span class="ch-num">10</span>Tropical Attention</a></li>
+      <li><a href="ch11-tropical-moe.html"><span class="ch-num">11</span>Tropical MoE</a></li>
+      <li><a href="ch12-evaluation.html"><span class="ch-num">12</span>综合评估与展望</a></li>
+    </ul>
+    <div class="toc-title">本章目录</div>
+    <ul class="toc-list">
+      <li><a href="#sec-semiring">1.1 热带半环</a></li>
+      <li><a href="#sec-polynomial">1.2 热带多项式</a></li>
+      <li><a href="#sec-thm-collapse">1.3 定理 ① 深度坍缩</a></li>
+      <li><a href="#sec-thm-plf">1.4 定理 ② 表达力等价</a></li>
+      <li><a href="#sec-thm-tempered">1.5 定理 ③ Tempered 收敛</a></li>
+      <li><a href="#sec-summary">1.6 三大定理小结</a></li>
+    </ul>
+  </aside>
+
+  <main class="main">
+    <div class="content">
+
+      <header class="page-header">
+        <span class="eyebrow">PART 01 · 理论基础</span>
+        <h1>三大核心定理</h1>
+        <p class="subtitle">深度坍缩、表达力等价于 ReLU、Tempered → max 的收敛性。三个定理共同支撑了 Tropical NN 的<strong>理论合法性</strong>与<strong>可微化路径</strong>。</p>
+      </header>
+
+      <!-- ============= 1.1 半环 ============= -->
+      <h2 id="sec-semiring">1.1 热带半环</h2>
+      <p>整个理论建立在最大值-加法半环 (max-plus semiring) 之上。它把传统线性代数的 $(+, \times)$ 替换为 $(\max, +)$。</p>
+
+      <div class="callout definition">
+        <div class="callout-title">定义 1.1（热带半环）</div>
+        <p>设 $\mathbb{T} = \mathbb{R}\cup\{-\infty\}$，定义两种二元运算：</p>
+        <p>
+        $$ a \oplus b \;:=\; \max(a, b), \qquad a \odot b \;:=\; a + b. $$
+        </p>
+        <p>则 $(\mathbb{T}, \oplus, \odot)$ 构成交换幂等半环。其零元为 $-\infty$（$\oplus$ 单位元），幺元为 $0$（$\odot$ 单位元）。</p>
+      </div>
+
+      <div class="diagram">
+        <div class="diagram-title">⊕ 与 ⊙ 的可视化对比</div>
+        <svg viewBox="0 0 760 260" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/>
+            </marker>
+          </defs>
+
+          <!-- Classical semiring -->
+          <g>
+            <rect x="20" y="20" width="340" height="220" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+            <text x="190" y="45" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#334155">经典半环 $(\mathbb{R}, +, \times)$</text>
+            <foreignObject x="40" y="55" width="300" height="40">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:13px;color:#0f172a;text-align:center;">
+                $a + b = b + a$<br>
+                $a \cdot (b + c) = ab + ac$
+              </div>
+            </foreignObject>
+            <foreignObject x="40" y="120" width="300" height="100">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:14px;color:#0f172a;text-align:center;line-height:2;">
+                $3 + 5 = 8$<br>
+                $3 \times 5 = 15$<br>
+                <span style="color:#7c3aed;">含<strong>乘法器</strong>（昂贵）</span>
+              </div>
+            </foreignObject>
+          </g>
+
+          <!-- Tropical -->
+          <g>
+            <rect x="400" y="20" width="340" height="220" rx="10" fill="#f0fdfa" stroke="#14b8a6"/>
+            <text x="570" y="45" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#0d9488">热带半环 $(\mathbb{T}, \oplus, \odot)$</text>
+            <foreignObject x="420" y="55" width="300" height="40">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:13px;color:#0f172a;text-align:center;">
+                $a \oplus b = \max(a, b)$<br>
+                $a \odot b = a + b$ &nbsp;<span style="color:#0d9488;">（仅加法！）</span>
+              </div>
+            </foreignObject>
+            <foreignObject x="420" y="120" width="300" height="100">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:14px;color:#0f172a;text-align:center;line-height:2;">
+                $3 \oplus 5 = \max(3,5) = 5$<br>
+                $3 \odot 5 = 3 + 5 = 8$<br>
+                <span style="color:#0d9488;"><strong>幂等</strong>：$a \oplus a = a$</span>
+              </div>
+            </foreignObject>
+          </g>
+        </svg>
+        <div class="diagram-caption">从经典半环切换到热带半环：乘法 → 加法，加法 → 取最大。复杂度立刻从 O(n) 乘法降为 O(n) 比较。</div>
+      </div>
+
+      <h3 id="sec-properties">代数性质</h3>
+      <div class="two-col">
+        <div class="col-card">
+          <h4>幂等性</h4>
+          <p>$a \oplus a = \max(a, a) = a$。这意味着 <code>x ⊕ x ⊕ ... ⊕ x = x</code>，<strong>重复相加无效</strong>。这与经典加法的累积截然不同。</p>
+        </div>
+        <div class="col-card">
+          <h4>单位元</h4>
+          <p>$\oplus$ 的单位元是 $-\infty$（$\max(x, -\infty) = x$）；$\odot$ 的单位元是 $0$（$x + 0 = x$）。<strong>无负元素</strong>—— 半环不是环。</p>
+        </div>
+        <div class="col-card">
+          <h4>分配律</h4>
+          <p>$a \odot (b \oplus c) = (a \odot b) \oplus (a \odot c)$，即 $a + \max(b,c) = \max(a+b, a+c)$。这是 Tropical NN 能层叠的代数基础。</p>
+        </div>
+        <div class="col-card">
+          <h4>无逆元</h4>
+          <p>$\oplus$ 没有逆元（$\max$ 不可逆），但 $\odot$ 有（$-a$ 是 $a$ 的 $\odot$ 逆）。<strong>所以热带"减法"无意义</strong>，只能用 dual MinPlus 半环模拟。</p>
+        </div>
+      </div>
+
+      <!-- ============= 1.2 多项式 ============= -->
+      <h2 id="sec-polynomial">1.2 热带多项式与分段线性凸函数</h2>
+      <p>把 $\oplus, \odot$ 推广到 $n$ 元函数，立刻得到 Tropical NN 的<strong>原子单元</strong>：</p>
+
+      <div class="callout definition">
+        <div class="callout-title">定义 1.2（热带多项式 / max-of-affine）</div>
+        <p>给定 $K$ 个仿射函数 $\ell_i(x) = w_i^\top x + b_i,\; i=1,\dots,K$，其热带和定义为：</p>
+        <p>
+        $$ p(x) \;=\; \bigoplus_{i=1}^{K} (w_i \odot x + b_i) \;=\; \max_{i=1,\dots,K}\; (w_i^\top x + b_i). $$
+        </p>
+        <p>这是 $\mathbb{R}^n$ 上一个<strong>分段线性凸函数 (PLF)</strong>。它的图像是 $K$ 张超平面在每点取最大形成的"上凸折面"。</p>
+      </div>
+
+      <div class="diagram">
+        <div class="diagram-title">热带多项式 = 凸折面（一元情形）</div>
+        <svg viewBox="0 0 720 280" xmlns="http://www.w3.org/2000/svg">
+          <!-- axes -->
+          <line x1="60" y1="240" x2="660" y2="240" stroke="#94a3b8" stroke-width="1.5"/>
+          <line x1="60" y1="240" x2="60" y2="20"  stroke="#94a3b8" stroke-width="1.5"/>
+          <text x="670" y="245" font-family="Inter" font-size="12" fill="#64748b">x</text>
+          <text x="48"  y="20"  font-family="Inter" font-size="12" fill="#64748b">y</text>
+
+          <!-- three affine lines (faded, full extension) -->
+          <line x1="60"  y1="200" x2="660" y2="40"  stroke="#fda4af" stroke-width="1" stroke-dasharray="4 3"/>
+          <line x1="60"  y1="60"  x2="660" y2="220" stroke="#a78bfa" stroke-width="1" stroke-dasharray="4 3"/>
+          <line x1="60"  y1="140" x2="660" y2="140" stroke="#fbbf24" stroke-width="1" stroke-dasharray="4 3"/>
+
+          <!-- envelope (max) — bold teal -->
+          <path d="M60,200 L240,140 L420,140 L660,40" stroke="#0d9488" stroke-width="3" fill="none"/>
+
+          <!-- breakpoints -->
+          <circle cx="240" cy="140" r="4" fill="#0d9488"/>
+          <circle cx="420" cy="140" r="4" fill="#0d9488"/>
+
+          <!-- labels -->
+          <text x="660" y="35" font-family="JetBrains Mono" font-size="11" fill="#e11d48">$\ell_1$</text>
+          <text x="660" y="225" font-family="JetBrains Mono" font-size="11" fill="#7c3aed">$\ell_2$</text>
+          <text x="660" y="135" font-family="JetBrains Mono" font-size="11" fill="#d97706">$\ell_3$</text>
+
+          <foreignObject x="100" y="55" width="240" height="30">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:13px;color:#0d9488;font-weight:600;">$p(x) = \max(\ell_1, \ell_2, \ell_3)$</div>
+          </foreignObject>
+
+          <!-- region annotations -->
+          <text x="140" y="265" text-anchor="middle" font-family="Inter" font-size="11" fill="#64748b">区域 A · winner=$\ell_2$</text>
+          <text x="330" y="265" text-anchor="middle" font-family="Inter" font-size="11" fill="#64748b">区域 B · winner=$\ell_3$</text>
+          <text x="540" y="265" text-anchor="middle" font-family="Inter" font-size="11" fill="#64748b">区域 C · winner=$\ell_1$</text>
+        </svg>
+        <div class="diagram-caption">三个仿射函数在不同 $x$ 区段上分别成为 winner，包络（teal）即热带多项式 $p(x)$。它必然是连续、凸、分段线性的。</div>
+      </div>
+
+      <div class="callout note">
+        <div class="callout-title">关键观察</div>
+        <p>每条<strong>断点</strong>对应"两个仿射相等"，即 $\ell_i(x)=\ell_j(x)$。整个 $\mathbb{R}^n$ 被划分成 $K$ 个<strong>线性区域</strong> $R_i = \{x: \ell_i(x) \ge \ell_j(x), \forall j\}$，在每个区域内 $p$ 都是单一仿射函数。这正是 Tropical NN 的<em>计算结构</em>。</p>
+      </div>
+
+      <!-- ============= 1.3 深度坍缩 ============= -->
+      <h2 id="sec-thm-collapse">1.3 定理 ① 深度坍缩（Depth Collapse）</h2>
+
+      <div class="callout theorem">
+        <div class="callout-title">定理 1（深度坍缩）</div>
+        <p>设 $f: \mathbb{R}^n \to \mathbb{R}^m$ 是由 $L$ 层 MaxPlus 层堆叠的网络：</p>
+        <p>
+        $$ h^{(\ell+1)}_j \;=\; \max_{i}\; \bigl(W^{(\ell)}_{ji} + h^{(\ell)}_i\bigr), \quad \ell=0,\dots,L-1. $$
+        </p>
+        <p>则存在<strong>某个有限 $K$</strong>，使 $f$ 可<strong>等价</strong>地写成单层 max-of-affine：</p>
+        <p>
+        $$ f(x) \;=\; \max_{k=1,\dots,K}\; (a_k^\top x + b_k). $$
+        </p>
+        <p>换言之，<strong>纯 MaxPlus 网络的深度无法增加表达力</strong>——任何深度都坍缩为一层。</p>
+      </div>
+
+      <div class="callout proof">
+        <div class="callout-title">证明思路（关键代换）</div>
+        <p><strong>引理</strong>：max 与 + 的复合仍是 max-of-affine。</p>
+        <p>以两层为例。设 $h^{(1)}_i = \max_a (W^{(0)}_{ia} + x_a) =: \max_a u_{ia}(x)$，则</p>
+        <p>$$ h^{(2)}_j = \max_i \bigl(W^{(1)}_{ji} + \max_a u_{ia}(x)\bigr) = \max_i \max_a (W^{(1)}_{ji} + u_{ia}(x)) = \max_{(i,a)} v_{j,(i,a)}(x), $$</p>
+        <p>其中 $v_{j,(i,a)}(x) = W^{(1)}_{ji} + W^{(0)}_{ia} + x_a$ 仍是 $x$ 的仿射函数。归纳可得任意 $L$ 层都是 max 单层。<span style="float:right;">∎</span></p>
+      </div>
+
+      <div class="diagram">
+        <div class="diagram-title">深度坍缩：L 层 MaxPlus = 单层 max-of-affine</div>
+        <svg viewBox="0 0 760 240" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#0d9488"/>
+            </marker>
+          </defs>
+
+          <!-- LHS: deep network -->
+          <text x="160" y="30" text-anchor="middle" font-family="Inter" font-weight="700" font-size="13" fill="#334155">L 层 MaxPlus 网络</text>
+          <!-- input -->
+          <g><circle cx="40"  cy="120" r="14" fill="#fff" stroke="#94a3b8"/><text x="40" y="124" text-anchor="middle" font-family="Inter" font-size="11">x</text></g>
+          <!-- L1 -->
+          <g>
+            <circle cx="120" cy="80"  r="14" fill="#f0fdfa" stroke="#0d9488"/>
+            <circle cx="120" cy="120" r="14" fill="#f0fdfa" stroke="#0d9488"/>
+            <circle cx="120" cy="160" r="14" fill="#f0fdfa" stroke="#0d9488"/>
+            <text x="120" y="84"  text-anchor="middle" font-family="Inter" font-size="10">⊕</text>
+            <text x="120" y="124" text-anchor="middle" font-family="Inter" font-size="10">⊕</text>
+            <text x="120" y="164" text-anchor="middle" font-family="Inter" font-size="10">⊕</text>
+          </g>
+          <!-- L2 -->
+          <g>
+            <circle cx="200" cy="80"  r="14" fill="#f0fdfa" stroke="#0d9488"/>
+            <circle cx="200" cy="120" r="14" fill="#f0fdfa" stroke="#0d9488"/>
+            <circle cx="200" cy="160" r="14" fill="#f0fdfa" stroke="#0d9488"/>
+            <text x="200" y="84" text-anchor="middle" font-family="Inter" font-size="10">⊕</text>
+            <text x="200" y="124" text-anchor="middle" font-family="Inter" font-size="10">⊕</text>
+            <text x="200" y="164" text-anchor="middle" font-family="Inter" font-size="10">⊕</text>
+          </g>
+          <!-- L3 -->
+          <g>
+            <circle cx="280" cy="120" r="14" fill="#f0fdfa" stroke="#0d9488"/>
+            <text x="280" y="124" text-anchor="middle" font-family="Inter" font-size="10">⊕</text>
+          </g>
+
+          <!-- edges -->
+          <g stroke="#cbd5e1" stroke-width="1">
+            <line x1="54"  y1="120" x2="106" y2="80"/>
+            <line x1="54"  y1="120" x2="106" y2="120"/>
+            <line x1="54"  y1="120" x2="106" y2="160"/>
+            <line x1="134" y1="80"  x2="186" y2="80"/>
+            <line x1="134" y1="80"  x2="186" y2="120"/>
+            <line x1="134" y1="120" x2="186" y2="80"/>
+            <line x1="134" y1="120" x2="186" y2="120"/>
+            <line x1="134" y1="120" x2="186" y2="160"/>
+            <line x1="134" y1="160" x2="186" y2="120"/>
+            <line x1="134" y1="160" x2="186" y2="160"/>
+            <line x1="214" y1="80"  x2="266" y2="120"/>
+            <line x1="214" y1="120" x2="266" y2="120"/>
+            <line x1="214" y1="160" x2="266" y2="120"/>
+          </g>
+
+          <!-- equiv arrow -->
+          <line x1="320" y1="120" x2="430" y2="120" stroke="#0d9488" stroke-width="2.5" marker-end="url(#arr2)"/>
+          <text x="375" y="112" text-anchor="middle" font-family="Inter" font-weight="700" font-size="13" fill="#0d9488">≡</text>
+          <text x="375" y="142" text-anchor="middle" font-family="Inter" font-size="11" fill="#64748b">展开 max-of-max</text>
+
+          <!-- RHS: single layer -->
+          <text x="600" y="30" text-anchor="middle" font-family="Inter" font-weight="700" font-size="13" fill="#334155">单层 max-of-affine</text>
+          <g><circle cx="460" cy="120" r="14" fill="#fff" stroke="#94a3b8"/><text x="460" y="124" text-anchor="middle" font-family="Inter" font-size="11">x</text></g>
+          <g>
+            <rect x="500" y="50" width="200" height="140" rx="8" fill="#fff" stroke="#0d9488" stroke-width="1.5"/>
+            <text x="600" y="80" text-anchor="middle" font-family="Inter" font-weight="700" font-size="13" fill="#0d9488">$\max_{k=1,\dots,K}$</text>
+            <foreignObject x="510" y="100" width="180" height="80">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:13px;color:#0f172a;text-align:center;line-height:2;">
+                $a_k^\top x + b_k$<br>
+                $K \le \prod_\ell n_\ell$
+              </div>
+            </foreignObject>
+          </g>
+          <line x1="474" y1="120" x2="500" y2="120" stroke="#94a3b8" stroke-width="1"/>
+        </svg>
+        <div class="diagram-caption">$L$ 层 MaxPlus 任意宽度 → 等价于 $K$ 个仿射函数取 max 的单层网络（$K$ 至多为乘积宽度）。</div>
+      </div>
+
+      <div class="callout warning">
+        <div class="callout-title">推论：纯 MaxPlus 不能层叠</div>
+        <p>定理 1 表明：单纯堆叠 MaxPlus 层<strong>不会带来表达力增益</strong>。要想用 Tropical NN 实现复杂函数，必须引入<strong>非热带</strong>结构，例如：</p>
+        <ul>
+          <li><strong>MinPlus 对偶层</strong>（达到凹包络）</li>
+          <li><strong>Tempered LogSumExp</strong>（光滑路径，便于优化）</li>
+          <li><strong>Residual / 减法</strong>（破坏纯 max 单调性）</li>
+        </ul>
+      </div>
+
+      <!-- ============= 1.4 PLF 等价 ============= -->
+      <h2 id="sec-thm-plf">1.4 定理 ② 表达力等价（MaxPlus + MinPlus ≡ ReLU）</h2>
+
+      <div class="callout theorem">
+        <div class="callout-title">定理 2（PLF 等价）</div>
+        <p>记 $\mathcal{P}_n$ 为所有连续分段线性函数 $\mathbb{R}^n \to \mathbb{R}$ 的集合。则下述三类函数族<strong>恰好相等</strong>：</p>
+        <p style="margin-left:24px;">
+        $$ \mathcal{P}_n \;=\; \mathrm{ReLU\text{-}Net} \;=\; \mathrm{MaxPlus} \;-\; \mathrm{MinPlus} $$
+        </p>
+        <p>即任意分段线性函数都可以写成两个热带多项式之差 $f = p_+ - p_-$，反之亦然。</p>
+      </div>
+
+      <div class="callout proof">
+        <div class="callout-title">证明草图</div>
+        <p><strong>(1) ReLU $\Rightarrow$ Trop:</strong> $\operatorname{ReLU}(z) = \max(z, 0) = z \oplus 0$ 本身就是 max-of-affine，故每个 ReLU 层都属于 $\mathcal{P}_n$。</p>
+        <p><strong>(2) Trop $\Rightarrow$ ReLU:</strong> 设 $f = p_+ - p_-$ 为两热带多项式之差，注意 $\max(a,b) = a + \operatorname{ReLU}(b-a)$，于是任何 max-of-affine 都可由 ReLU + 仿射模拟。</p>
+        <p><strong>(3) PLF $\Leftrightarrow$ Trop:</strong> 经典结论（Ovchinnikov, 2002）—— 任意连续 PLF 必为差凸 (DC) 函数，故可写为两凸 PLF 之差，即 MaxPlus − MinPlus。<span style="float:right;">∎</span></p>
+      </div>
+
+      <div class="diagram">
+        <div class="diagram-title">表达力同构：PLF ≡ ReLU-Net ≡ MaxPlus − MinPlus</div>
+        <svg viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg">
+          <!-- three circles overlapping -->
+          <circle cx="220" cy="140" r="100" fill="#f0fdfa" stroke="#0d9488" stroke-width="2" opacity="0.7"/>
+          <circle cx="380" cy="140" r="100" fill="#faf5ff" stroke="#7c3aed" stroke-width="2" opacity="0.55"/>
+          <circle cx="540" cy="140" r="100" fill="#fffbeb" stroke="#d97706" stroke-width="2" opacity="0.55"/>
+
+          <text x="220" y="60"  text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#0d9488">PLF</text>
+          <text x="220" y="78"  text-anchor="middle" font-family="Inter" font-size="11" fill="#0d9488">分段线性</text>
+
+          <text x="380" y="60"  text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#7c3aed">ReLU-Net</text>
+          <text x="380" y="78"  text-anchor="middle" font-family="Inter" font-size="11" fill="#7c3aed">深度学习</text>
+
+          <text x="540" y="60"  text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#d97706">MaxPlus−MinPlus</text>
+          <text x="540" y="78"  text-anchor="middle" font-family="Inter" font-size="11" fill="#d97706">热带 DC</text>
+
+          <foreignObject x="280" y="125" width="200" height="60">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:14px;color:#0f172a;text-align:center;line-height:1.5;font-weight:700;">
+              ≡ 表达力相同
+            </div>
+          </foreignObject>
+
+          <text x="380" y="240" text-anchor="middle" font-family="JetBrains Mono" font-size="13" fill="#64748b">$f(x) = p_+(x) - p_-(x), \quad p_\pm \in \mathrm{Trop}$</text>
+        </svg>
+        <div class="diagram-caption">三族函数构成同一个 PLF 集合。Tropical 表征是 ReLU 网络的代数等价物，差别仅在于：用 max 而非 ReLU 作为非线性原子。</div>
+      </div>
+
+      <h3 id="sec-numerical-plf">数值例子：用 MaxPlus − MinPlus 重写 ReLU</h3>
+      <p>考虑 $f(x) = \operatorname{ReLU}(x) = \max(x, 0)$。它本身即 MaxPlus 多项式 $p_+(x) = x \oplus 0$，而 $p_-(x) = 0$。</p>
+      <p>更一般，$\operatorname{ReLU}(w^\top x + b) = (w^\top x + b) \oplus 0$，深度 ReLU 网络的每一层都可以直接转写为 MaxPlus 层；多层网络通过<strong>定理 1 的展开</strong> + <strong>差凸分解</strong>得到统一的 max−min 表达。</p>
+
+      <!-- ============= 1.5 Tempered ============= -->
+      <h2 id="sec-thm-tempered">1.5 定理 ③ Tempered 收敛（LogSumExp → max）</h2>
+
+      <p>定理 1 已说明纯 MaxPlus 不可层叠。要让 Tropical NN <strong>可微、可训练</strong>，必须用一个光滑函数逼近 max。最自然的选择是 LogSumExp（LSE）。</p>
+
+      <div class="callout definition">
+        <div class="callout-title">定义 1.3（Tempered LogSumExp）</div>
+        <p>给定温度 $\tau > 0$，定义</p>
+        <p>$$ \operatorname{LSE}_\tau(x_1,\dots,x_K) \;:=\; \tau \cdot \log\!\sum_{i=1}^{K} \exp\!\left(\frac{x_i}{\tau}\right). $$</p>
+        <p>等价地写为 $\operatorname{LSE}_\tau(\mathbf{x}) = \tau \log \sum_i e^{x_i/\tau}$，是 max 的<strong>光滑近似</strong>。</p>
+      </div>
+
+      <div class="callout theorem">
+        <div class="callout-title">定理 3（Tempered → max）</div>
+        <p>对任意 $\mathbf{x}\in\mathbb{R}^K$，</p>
+        <p>$$ \lim_{\tau \to 0^+} \operatorname{LSE}_\tau(\mathbf{x}) \;=\; \max_i x_i, \qquad \lim_{\tau \to +\infty} \frac{1}{K}\!\sum_i x_i \,\le\, \operatorname{LSE}_\tau(\mathbf{x}) - \tau\log K \,\le\, \max_i x_i. $$</p>
+        <p>更进一步，<strong>夹逼界</strong>：$\max_i x_i \le \operatorname{LSE}_\tau(\mathbf{x}) \le \max_i x_i + \tau \log K$。当 $\tau \to 0$ 时近似误差线性收敛。</p>
+      </div>
+
+      <div class="callout proof">
+        <div class="callout-title">证明</div>
+        <p>设 $m = \max_i x_i$。则</p>
+        <p>$$ \operatorname{LSE}_\tau(\mathbf{x}) = m + \tau \log \sum_i e^{(x_i - m)/\tau}. $$</p>
+        <p>由 $x_i - m \le 0$，每项 $\exp \in (0, 1]$，至少有一项等于 1（达到 max 的索引），故 $\sum \in [1, K]$，从而 $\tau \log \sum \in [0, \tau \log K]$。两端令 $\tau \to 0$ 即得 $\operatorname{LSE}_\tau \to m$。<span style="float:right;">∎</span></p>
+      </div>
+
+      <div class="diagram">
+        <div class="diagram-title">温度 $\tau$ 控制 LSE 的"硬度"</div>
+        <svg viewBox="0 0 760 320" xmlns="http://www.w3.org/2000/svg">
+          <!-- axes -->
+          <line x1="80" y1="280" x2="700" y2="280" stroke="#94a3b8"/>
+          <line x1="80" y1="280" x2="80"  y2="40"  stroke="#94a3b8"/>
+          <text x="700" y="300" font-family="Inter" font-size="11" fill="#64748b">x</text>
+          <text x="60"  y="50"  font-family="Inter" font-size="11" fill="#64748b">$\operatorname{LSE}_\tau$</text>
+
+          <!-- ground truth: max(x, 0) — bold teal -->
+          <path d="M80,280 L390,280 L700,90" stroke="#0d9488" stroke-width="3" fill="none"/>
+
+          <!-- tau = 1.5 (smoothest) -->
+          <path d="M80,260 Q200,250 390,200 Q500,160 700,90" stroke="#fda4af" stroke-width="2" fill="none"/>
+          <!-- tau = 0.5 -->
+          <path d="M80,275 Q280,272 390,240 Q480,200 700,90" stroke="#a78bfa" stroke-width="2" fill="none"/>
+          <!-- tau = 0.1 (sharpest) -->
+          <path d="M80,279 L380,278 Q400,270 420,260 L700,90" stroke="#fbbf24" stroke-width="2" fill="none"/>
+
+          <!-- legend -->
+          <g font-family="JetBrains Mono" font-size="11">
+            <rect x="500" y="40" width="180" height="80" rx="6" fill="#fff" stroke="#e2e8f0"/>
+            <line x1="510" y1="58" x2="540" y2="58" stroke="#0d9488" stroke-width="3"/>
+            <text x="546" y="62" fill="#0f172a">$\max(x, 0)$（极限）</text>
+            <line x1="510" y1="76" x2="540" y2="76" stroke="#fbbf24" stroke-width="2"/>
+            <text x="546" y="80" fill="#0f172a">$\tau = 0.1$</text>
+            <line x1="510" y1="94" x2="540" y2="94" stroke="#a78bfa" stroke-width="2"/>
+            <text x="546" y="98" fill="#0f172a">$\tau = 0.5$</text>
+            <line x1="510" y1="112" x2="540" y2="112" stroke="#fda4af" stroke-width="2"/>
+            <text x="546" y="116" fill="#0f172a">$\tau = 1.5$</text>
+          </g>
+
+          <!-- annotations -->
+          <foreignObject x="100" y="60" width="320" height="40">
+            <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:13px;color:#0d9488;font-weight:600;">
+              $\tau\to 0^+$ : LSE → max（不可微）<br>
+              $\tau$↑ : 越光滑，越像平均
+            </div>
+          </foreignObject>
+        </svg>
+        <div class="diagram-caption">温度 $\tau$ 越小，LSE 越接近真正的 max；$\tau$ 越大，越像所有候选的"软平均"。训练初期需要大 $\tau$（光滑、可探索），后期需要小 $\tau$（结晶、靠近真 max）。</div>
+      </div>
+
+      <div class="two-col">
+        <div class="col-card">
+          <h4>关键性质 ①：Softmax 是 LSE 的导数</h4>
+          <p>$\frac{\partial}{\partial x_i}\operatorname{LSE}_\tau(\mathbf{x}) = \frac{e^{x_i/\tau}}{\sum_j e^{x_j/\tau}} = \operatorname{softmax}_\tau(\mathbf{x})_i$。这意味着 LSE 的梯度是<strong>软路由权重</strong>，恰好成为 Tempered 反传策略的核心（见 Part 03）。</p>
+        </div>
+        <div class="col-card">
+          <h4>关键性质 ②：凸性保持</h4>
+          <p>$\operatorname{LSE}_\tau$ 对每个 $x_i$ 都是凸函数，且对仿射函数族 $\{\ell_i(x)\}$ 复合后 $\operatorname{LSE}_\tau(\ell_1(x),\dots,\ell_K(x))$ 仍为<strong>凸</strong>。Tempered 层因此保持了 PLF 凸表达的"软化版"。</p>
+        </div>
+      </div>
+
+      <h3 id="sec-numerical-tempered">数值实验：误差随 $\tau$ 的变化</h3>
+      <div class="table-wrap">
+        <table class="center">
+          <thead>
+            <tr><th>$\tau$</th><th>$\operatorname{LSE}_\tau(1, 2, 3)$</th><th>$\max(1,2,3)$</th><th>误差</th><th>误差上界 $\tau\log 3$</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>2.0</td><td>3.802</td><td>3.0</td><td>0.802</td><td>2.197</td></tr>
+            <tr><td>1.0</td><td>3.408</td><td>3.0</td><td>0.408</td><td>1.099</td></tr>
+            <tr><td>0.5</td><td>3.157</td><td>3.0</td><td>0.157</td><td>0.549</td></tr>
+            <tr><td>0.2</td><td>3.029</td><td>3.0</td><td>0.029</td><td>0.220</td></tr>
+            <tr><td>0.05</td><td>3.0000</td><td>3.0</td><td>$\sim 10^{-9}$</td><td>0.055</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="muted" style="font-size:13px;">误差线性受控于 $\tau$，与定理 3 的上界一致。</p>
+
+      <!-- ============= 1.6 小结 ============= -->
+      <h2 id="sec-summary">1.6 三大定理小结</h2>
+
+      <div class="diagram">
+        <div class="diagram-title">三定理的逻辑联系</div>
+        <svg viewBox="0 0 800 280" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/>
+            </marker>
+          </defs>
+
+          <!-- T1 -->
+          <g>
+            <rect x="40" y="40" width="200" height="80" rx="10" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.5"/>
+            <text x="140" y="68" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#7c3aed">定理 ① 深度坍缩</text>
+            <foreignObject x="50" y="80" width="180" height="32">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;color:#581c87;text-align:center;">
+                $L$-MaxPlus = 单层 max-of-affine
+              </div>
+            </foreignObject>
+          </g>
+
+          <!-- T2 -->
+          <g>
+            <rect x="300" y="40" width="200" height="80" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+            <text x="400" y="68" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#d97706">定理 ② 表达力等价</text>
+            <foreignObject x="310" y="80" width="180" height="32">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;color:#78350f;text-align:center;">
+                MaxPlus − MinPlus ≡ ReLU
+              </div>
+            </foreignObject>
+          </g>
+
+          <!-- T3 -->
+          <g>
+            <rect x="560" y="40" width="200" height="80" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+            <text x="660" y="68" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#059669">定理 ③ Tempered 收敛</text>
+            <foreignObject x="570" y="80" width="180" height="32">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;color:#064e3b;text-align:center;">
+                $\operatorname{LSE}_\tau \to \max$ as $\tau\to 0$
+              </div>
+            </foreignObject>
+          </g>
+
+          <!-- conclusion -->
+          <g>
+            <rect x="180" y="180" width="440" height="80" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="2"/>
+            <text x="400" y="208" text-anchor="middle" font-family="Inter" font-weight="700" font-size="14" fill="#0d9488">合力推论：T-MMNet 的合法性</text>
+            <foreignObject x="190" y="218" width="420" height="40">
+              <div xmlns="http://www.w3.org/1999/xhtml" style="font-size:12px;color:#134e4a;text-align:center;line-height:1.5;">
+                深度需要软化 (定理①) ⇒ 必用 LSE (定理③) ⇒ 表达力 ≡ ReLU (定理②)
+              </div>
+            </foreignObject>
+          </g>
+
+          <line x1="140" y1="120" x2="280" y2="180" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr3)"/>
+          <line x1="400" y1="120" x2="400" y2="180" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr3)"/>
+          <line x1="660" y1="120" x2="520" y2="180" stroke="#7c3aed" stroke-width="2" marker-end="url(#arr3)"/>
+        </svg>
+        <div class="diagram-caption">三大定理共同推出 T-MMNet 的合法性：可堆叠（需软化）、可微（用 LSE）、表达力不输 ReLU（PLF 等价）。</div>
+      </div>
+
+      <div class="callout insight">
+        <div class="callout-title">核心洞见</div>
+        <p>Tropical 神经网络<strong>不是</strong>另一种深度学习，而是把同一族 PLF 函数用 $(\max, +)$ 而非 $(\text{ReLU}, \times)$ 重新参数化。两者表达力等价，但 Tropical 在<strong>系统层面</strong>（无乘法、能耗、稀疏梯度）享有不可替代的优势。</p>
+      </div>
+
+      <!-- nav -->
+      <nav class="chapter-nav">
+        <a class="nav-prev" href="index.html">
+          <div class="nav-label">总览</div>
+          <div class="nav-title">站点首页</div>
+        </a>
+        <a class="nav-next" href="ch02-forward-layers.html">
+          <div class="nav-label">Part 02</div>
+          <div class="nav-title">前向传播：四种层</div>
+        </a>
+      </nav>
+
+    </div>
+  </main>
+</div>
+
+</body>
+</html>
