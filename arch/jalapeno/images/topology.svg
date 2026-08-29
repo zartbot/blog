@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="840" viewBox="0 0 1280 840" font-family="ui-sans-serif, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+<defs>
+<marker id="t1" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="#475569"/></marker>
+</defs>
+<rect width="1280" height="840" fill="#ffffff"/>
+<text x="640" y="34" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">Scale-up Topology: a "Half-Flattened" Two-Tier Clos and Its Bandwidth Taper</text>
+<text x="640" y="58" text-anchor="middle" font-size="13" fill="#64748b">128-chip copper local domain (600 GB/s, carries Tensor Parallel) + 2048-chip optical global domain (200 GB/s, carries Expert Parallel)</text>
+
+<!-- ==== LOCAL DOMAIN ==== -->
+<rect x="40" y="76" width="600" height="330" rx="10" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+<text x="60" y="102" font-size="16.5" font-weight="700" fill="#15803d">Local Domain  ·  128 ASIC  ·  1 rack pair</text>
+<text x="60" y="124" font-size="12" fill="#166534">Copper backplane, no optics → lowest power and lowest failure rate</text>
+
+<!-- vindaloo trays -->
+<g>
+<rect x="60" y="140" width="112" height="52" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="116" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">Vindaloo #1</text>
+<text x="116" y="178" text-anchor="middle" font-size="11" fill="#166534">8 × ASIC</text>
+<rect x="182" y="140" width="112" height="52" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="238" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">Vindaloo #2</text>
+<text x="238" y="178" text-anchor="middle" font-size="11" fill="#166534">8 × ASIC</text>
+<text x="330" y="172" text-anchor="middle" font-size="18" fill="#94a3b8">· · ·</text>
+<rect x="368" y="140" width="112" height="52" rx="6" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+<text x="424" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#15803d">Vindaloo #16</text>
+<text x="424" y="178" text-anchor="middle" font-size="11" fill="#166534">8 × ASIC</text>
+</g>
+<text x="510" y="160" font-size="12" font-weight="700" fill="#15803d">16 trays × 8</text>
+<text x="510" y="178" font-size="14" font-weight="700" fill="#15803d">= 128 ASIC</text>
+
+<!-- lines to switches -->
+<path d="M116 192 L200 232 M238 192 L280 232 M424 192 L400 232 M116 192 L420 232 M424 192 L180 232" stroke="#16a34a" stroke-width="1.1" opacity="0.5"/>
+<text x="596" y="216" text-anchor="end" font-size="11" fill="#15803d" opacity="0.9">all-to-all (no taper)</text>
+
+<!-- chana local switches -->
+<rect x="60" y="236" width="520" height="58" rx="7" fill="#bbf7d0" stroke="#15803d" stroke-width="2"/>
+<text x="76" y="258" font-size="13.5" font-weight="700" fill="#14532d">6 × Chana local switch trays  =  6 × Broadcom Tomahawk 6 @ 102.4 Tb/s</text>
+<text x="76" y="280" font-size="11.5" fill="#166534">Per XPU to local domain: <tspan font-weight="700">4.8 Tb/s one-way = 600 GB/s</tspan>  ·  48 diff pairs / XPU  ·  6144 DP / rack</text>
+
+<!-- local numbers -->
+<rect x="60" y="308" width="520" height="82" rx="7" fill="#ffffff" stroke="#86efac" stroke-width="1.6"/>
+<text x="76" y="330" font-size="12.5" font-weight="700" fill="#15803d">What this tier carries: Tensor Parallel</text>
+<text x="76" y="352" font-size="11.5" fill="#166534">· TP all-reduce runs once per layer — the largest and most frequent traffic class</text>
+<text x="76" y="371" font-size="11.5" fill="#166534">· OpenAI's words: "Higher BW for Tensor Parallel" → TP is deliberately kept in copper</text>
+<text x="76" y="388" font-size="11.5" font-weight="700" fill="#15803d">→ so it must be full all-to-all with no taper, and copper (latency/power/reliability)</text>
+
+<!-- ==== GLOBAL DOMAIN ==== -->
+<rect x="660" y="76" width="580" height="330" rx="10" fill="#fff7ed" stroke="#ea580c" stroke-width="2"/>
+<text x="680" y="102" font-size="16.5" font-weight="700" fill="#c2410c">Global Domain  ·  2048 ASIC  ·  16 racks</text>
+<text x="680" y="124" font-size="12" fill="#7c2d12">1.6T optics + OCS inside each rack  ·  rail-only, 8 rails</text>
+
+<!-- 16 racks -->
+<g>
+<rect x="680" y="140" width="70" height="52" rx="6" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4"/>
+<text x="715" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">Rack 1</text>
+<text x="715" y="180" text-anchor="middle" font-size="10.5" fill="#7c2d12">128 ASIC</text>
+<rect x="758" y="140" width="70" height="52" rx="6" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4"/>
+<text x="793" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">Rack 2</text>
+<text x="793" y="180" text-anchor="middle" font-size="10.5" fill="#7c2d12">128 ASIC</text>
+<text x="880" y="172" text-anchor="middle" font-size="18" fill="#94a3b8">· · ·</text>
+<rect x="930" y="140" width="70" height="52" rx="6" fill="#ffedd5" stroke="#ea580c" stroke-width="1.4"/>
+<text x="965" y="162" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">Rack 16</text>
+<text x="965" y="180" text-anchor="middle" font-size="10.5" fill="#7c2d12">128 ASIC</text>
+</g>
+<text x="1030" y="160" font-size="12" font-weight="700" fill="#c2410c">16 racks × 128</text>
+<text x="1030" y="180" font-size="14" font-weight="700" fill="#c2410c">= 2048 ASIC</text>
+
+<path d="M715 192 L800 232 M793 192 L860 232 M965 192 L900 232" stroke="#ea580c" stroke-width="1.1" opacity="0.5"/>
+
+<rect x="680" y="236" width="540" height="58" rx="7" fill="#fed7aa" stroke="#c2410c" stroke-width="2"/>
+<text x="696" y="258" font-size="13.5" font-weight="700" fill="#7c2d12">2 × Chana global switch trays  =  2 × Tomahawk 6  =  204.8 Tb/s / rack</text>
+<text x="696" y="280" font-size="11.5" fill="#7c2d12">Per XPU to global domain: <tspan font-weight="700">1.6 Tb/s one-way = 200 GB/s</tspan>  ·  16 diff pairs / XPU</text>
+
+<rect x="680" y="308" width="540" height="82" rx="7" fill="#ffffff" stroke="#fdba74" stroke-width="1.6"/>
+<text x="696" y="330" font-size="12.5" font-weight="700" fill="#c2410c">What this tier carries: Expert Parallel</text>
+<text x="696" y="352" font-size="11.5" fill="#7c2d12">· OpenAI's words: "Lower BW for Expert Parallel" → EP all-to-all goes optical</text>
+<text x="696" y="371" font-size="11.5" fill="#7c2d12">· Rationale: MoE only ships routed tokens; far fewer bytes than a full TP reduction</text>
+<text x="696" y="388" font-size="11.5" font-weight="700" fill="#c2410c">→ tolerate 3:1 taper (taper bandwidth to optimize power) to buy 16× scale</text>
+
+<!-- taper arrow between -->
+<path d="M596 265 L676 265" stroke="#475569" stroke-width="2.4" marker-end="url(#t1)"/>
+<text x="636" y="256" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">3:1</text>
+
+<!-- ==== rack composition ==== -->
+<rect x="40" y="424" width="600" height="192" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.8"/>
+<text x="60" y="450" font-size="15.5" font-weight="700" fill="#0f172a">Physical build of one "rack pair"</text>
+
+<rect x="60" y="462" width="270" height="140" rx="7" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+<text x="195" y="484" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1d4ed8">Host Rack  ·  ~50 kW reserved</text>
+<text x="76" y="506" font-size="11.5" fill="#1e3a8a">16 × <tspan font-weight="700">Katsu</tspan> CPU trays</text>
+<text x="76" y="524" font-size="11.5" fill="#1e3a8a">Per tray: 2 × AMD EPYC Turin</text>
+<text x="76" y="542" font-size="11.5" fill="#1e3a8a">1.5 TB DRAM</text>
+<text x="76" y="560" font-size="11.5" fill="#1e3a8a">2 × E1.S + 2 × M.2 SSD / rack</text>
+<text x="76" y="578" font-size="11.5" fill="#1e3a8a">400G (2×200G) front-end net</text>
+<text x="76" y="596" font-size="11.5" font-weight="700" fill="#1d4ed8">8 external PCIe DAC → Vindaloo</text>
+
+<rect x="348" y="462" width="272" height="140" rx="7" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+<text x="484" y="484" text-anchor="middle" font-size="13.5" font-weight="700" fill="#047857">ASIC Rack  ·  130 kW</text>
+<text x="364" y="506" font-size="11.5" fill="#065f46">16 × <tspan font-weight="700">Vindaloo</tspan> trays (8 ASIC each)</text>
+<text x="364" y="524" font-size="11.5" fill="#065f46">8 × <tspan font-weight="700">Chana</tspan> switch trays</text>
+<text x="380" y="542" font-size="11.5" fill="#065f46">= 6 local + 2 global</text>
+<text x="364" y="560" font-size="11.5" fill="#065f46">Copper backplane (like NV Oberon)</text>
+<text x="364" y="578" font-size="11.5" fill="#065f46">OCS inside the rack</text>
+<text x="364" y="596" font-size="11.5" font-weight="700" fill="#047857">8192 DP / rack total</text>
+
+<!-- ==== per-chip DP budget ==== -->
+<rect x="660" y="424" width="580" height="192" rx="10" fill="#faf5ff" stroke="#7c3aed" stroke-width="1.8"/>
+<text x="680" y="450" font-size="15.5" font-weight="700" fill="#5b21b6">How each chip's SerDes budget is split</text>
+<text x="680" y="476" font-size="12.5" fill="#4c1d95">The IO chiplet (TSMC N3E) provides <tspan font-weight="700">32 lanes × 800G SerDes</tspan>:</text>
+
+<rect x="700" y="488" width="360" height="30" rx="5" fill="#ddd6fe" stroke="#7c3aed" stroke-width="1.4"/>
+<text x="797.32" y="508" font-size="12" font-weight="700" fill="#4c1d95">24 lanes → local</text>
+<g transform="translate(885.18,508.0) scale(1.09)" fill="#4c1d95" data-plain="=  600 GB/s"><defs>
+<path id='f55c17a4e6-g0-47' d='M5.905853-8.416438C5.965629-8.5599 5.965629-8.607721 5.965629-8.631631C5.965629-8.846824 5.798257-8.966376 5.642839-8.966376C5.415691-8.966376 5.36787-8.822914 5.296139-8.655542L.800996 2.438854C.74122 2.582316 .74122 2.630137 .74122 2.654047C.74122 2.86924 .908593 2.988792 1.06401 2.988792C1.291158 2.988792 1.338979 2.857285 1.41071 2.677958L5.905853-8.416438Z'/>
+<path id='f55c17a4e6-g0-48' d='M6.180822-3.813699C6.180822-4.961395 6.180822-7.84259 3.359402-7.84259C.526027-7.84259 .526027-4.97335 .526027-3.813699C.526027-2.666002 .526027 .143462 3.347447 .143462S6.180822-2.630137 6.180822-3.813699ZM3.359402-.251059C2.976837-.251059 2.689913-.406476 2.450809-.657534C2.15193-.956413 1.960648-1.147696 1.960648-3.957161C1.960648-4.794022 1.960648-5.559153 2.056289-6.180822C2.223661-7.364384 3.084433-7.44807 3.347447-7.44807C3.730012-7.44807 4.471233-7.268742 4.638605-6.264508C4.746202-5.654795 4.746202-4.686426 4.746202-3.957161C4.746202-1.135741 4.566874-.968369 4.208219-.609714C3.969116-.37061 3.646326-.251059 3.359402-.251059Z'/>
+<path id='f55c17a4e6-g0-54' d='M2.080199-4.327771C2.080199-5.057036 2.116065-5.798257 2.450809-6.443836C2.713823-6.945953 3.323537-7.412204 4.100623-7.412204C4.327771-7.412204 4.758157-7.376339 5.045081-7.07746C4.590785-7.029639 4.399502-6.694894 4.399502-6.372105C4.399502-5.941719 4.722291-5.66675 5.104857-5.66675C5.415691-5.66675 5.810212-5.869988 5.810212-6.396015C5.810212-7.113325 5.332005-7.84259 4.076712-7.84259C2.582316-7.84259 .561893-6.910087 .561893-3.789788C.561893-2.988792 .561893 .143462 3.395268 .143462C4.97335 .143462 6.144956-.789041 6.144956-2.462765S4.985305-5.021171 3.56264-5.021171C3.323537-5.021171 2.558406-5.021171 2.080199-4.004981V-4.327771ZM3.383313-.334745C2.618182-.334745 2.319303-.980324 2.271482-1.075965C2.10411-1.470486 2.10411-2.426899 2.10411-2.534496C2.10411-4.004981 2.737733-4.62665 3.443088-4.62665C4.62665-4.62665 4.62665-3.670237 4.62665-2.47472C4.62665-1.291158 4.62665-.334745 3.383313-.334745Z'/>
+<path id='f55c17a4e6-g0-61' d='M9.217435-3.957161C9.396762-3.957161 9.707597-3.957161 9.707597-4.291905C9.707597-4.614695 9.384807-4.614695 9.22939-4.614695H1.219427C1.06401-4.614695 .74122-4.614695 .74122-4.291905C.74122-3.957161 1.052055-3.957161 1.231382-3.957161H9.217435ZM9.22939-1.350934C9.384807-1.350934 9.707597-1.350934 9.707597-1.673724C9.707597-2.008468 9.396762-2.008468 9.217435-2.008468H1.231382C1.052055-2.008468 .74122-2.008468 .74122-1.673724C.74122-1.350934 1.06401-1.350934 1.219427-1.350934H9.22939Z'/>
+<path id='f55c17a4e6-g0-66' d='M.466252-8.201245V-7.687173H1.733499V-.514072H.466252V0H5.869988C7.84259 0 8.810959-1.06401 8.810959-2.211706C8.810959-3.347447 7.81868-4.172354 6.372105-4.27995C8.093649-4.60274 8.428394-5.583064 8.428394-6.144956C8.428394-7.244832 7.424159-8.201245 5.511333-8.201245H.466252ZM3.203985-4.459278V-7.687173H5.36787C6.599253-7.687173 6.850311-6.75467 6.850311-6.156912C6.850311-5.32005 6.38406-4.459278 4.985305-4.459278H3.203985ZM3.203985-.514072V-4.064757H5.583064C6.981818-4.064757 7.185056-2.773599 7.185056-2.235616C7.185056-1.482441 6.77858-.514072 5.403736-.514072H3.203985Z'/>
+<path id='f55c17a4e6-g0-71' d='M8.954421-2.749689H9.886924V-3.263761C9.6-3.239851 8.320797-3.239851 7.938232-3.239851C7.208966-3.239851 6.419925-3.239851 5.69066-3.263761V-2.749689H7.376339V-1.530262C7.376339-1.279203 7.376339-.944458 6.898132-.645579C6.659029-.490162 6.288418-.37061 5.786301-.37061C5.104857-.37061 3.921295-.537983 3.180075-1.41071C2.713823-1.948692 2.426899-2.677958 2.426899-4.112578C2.426899-5.34396 2.630137-6.180822 3.16812-6.814446C3.93325-7.711083 5.128767-7.830635 5.702615-7.830635C6.599253-7.830635 8.045828-7.328518 8.404483-5.224408C8.428394-5.116812 8.53599-5.116812 8.679452-5.116812C8.954421-5.116812 8.954421-5.140722 8.954421-5.427646V-8.033873C8.954421-8.308842 8.954421-8.344707 8.691407-8.344707L7.79477-7.483935C7.12528-8.057783 6.324284-8.344707 5.439601-8.344707C2.582316-8.344707 .74122-6.611208 .74122-4.100623C.74122-1.637858 2.52254 .143462 5.451557 .143462C6.252553 .143462 7.197011-.035866 7.687173-.669489C8.093649-.286924 8.775093 0 8.810959 0C8.954421 0 8.954421-.119552 8.954421-.310834V-2.749689Z'/>
+<path id='f55c17a4e6-g0-115' d='M4.507098-5.104857C4.507098-5.332005 4.507098-5.415691 4.327771-5.415691C4.25604-5.415691 4.23213-5.415691 4.052802-5.308095C4.004981-5.272229 3.873474-5.188543 3.813699-5.152677C3.478954-5.34396 3.036613-5.415691 2.606227-5.415691C2.247572-5.415691 .454296-5.415691 .454296-3.861519C.454296-2.606227 1.936737-2.343213 2.307347-2.283437C2.630137-2.223661 3.024658-2.15193 3.072478-2.15193C3.550685-2.044334 4.028892-1.745455 4.028892-1.243337C4.028892-.32279 2.940971-.32279 2.689913-.32279C2.080199-.32279 1.327024-.514072 .992279-1.673724C.920548-1.912827 .908593-1.924782 .705355-1.924782C.454296-1.924782 .454296-1.888917 .454296-1.613948V-.239103C.454296-.011955 .454296 .071731 .633624 .071731C.71731 .071731 .74122 .071731 .980324-.119552L1.291158-.3467C1.829141 .071731 2.47472 .071731 2.689913 .071731C3.347447 .071731 4.841843-.071731 4.841843-1.661768C4.841843-2.235616 4.531009-2.630137 4.291905-2.84533C3.801743-3.251806 3.395268-3.323537 2.749689-3.443088C1.984558-3.574595 1.267248-3.706102 1.267248-4.27995C1.267248-5.057036 2.331258-5.057036 2.582316-5.057036C3.90934-5.057036 3.981071-4.220174 4.004981-3.921295C4.016936-3.765878 4.112578-3.765878 4.25604-3.765878C4.507098-3.765878 4.507098-3.801743 4.507098-4.076712V-5.104857Z'/>
+</defs>
+<g id='f55c17a4e6-page1'>
+<use x='0' y='0' xlink:href='#f55c17a4e6-g0-61'/>
+<use x='14.279764' y='0' xlink:href='#f55c17a4e6-g0-54'/>
+<use x='21.004546' y='0' xlink:href='#f55c17a4e6-g0-48'/>
+<use x='27.729328' y='0' xlink:href='#f55c17a4e6-g0-48'/>
+<use x='38.937298' y='0' xlink:href='#f55c17a4e6-g0-71'/>
+<use x='49.508766' y='0' xlink:href='#f55c17a4e6-g0-66'/>
+<use x='59.070143' y='0' xlink:href='#f55c17a4e6-g0-47'/>
+<use x='65.794926' y='0' xlink:href='#f55c17a4e6-g0-115'/>
+</g></g>
+<rect x="1064" y="488" width="120" height="30" rx="5" fill="#fed7aa" stroke="#ea580c" stroke-width="1.4"/>
+<text x="1124" y="508" text-anchor="middle" font-size="12" font-weight="700" fill="#7c2d12">8 → global 200</text>
+
+<text x="680" y="542" font-size="12" fill="#4c1d95">Plus <tspan font-weight="700">PCIe Gen5</tspan> to the x86 host (Katsu) — host is control plane only, off the data path</text>
+<text x="680" y="564" font-size="12" fill="#4c1d95">Total <tspan font-weight="700">64 differential pairs / XPU</tspan> (48 local + 16 global)</text>
+<text x="680" y="588" font-size="12" font-weight="700" fill="#5b21b6">Key cost fact: the whole scale-up network is only ~10% of system cost</text>
+<text x="680" y="606" font-size="11.5" fill="#64748b">→ Ethernet + Broadcom off-the-shelf, no in-house protocol: an explicit "don't gamble here"</text>
+
+<!-- ==== bottom: comparison with NVL72 ==== -->
+<rect x="40" y="634" width="1200" height="186" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+<text x="60" y="660" font-size="15.5" font-weight="700" fill="#b45309">Architectural comparison with NVIDIA NVL72 / NVL576</text>
+
+<text x="60" y="688" font-size="12.5" font-weight="700" fill="#78350f">In common</text>
+<text x="60" y="710" font-size="11.5" fill="#78350f">· Both use a copper backplane for the in-rack high-bw domain (Jalapeño's 128 ≈ NVL72's role)</text>
+<text x="60" y="729" font-size="11.5" fill="#78350f">· Both accept that in-rack all-to-all with no taper is mandatory for TP, cross-rack can taper</text>
+
+<text x="640" y="688" font-size="12.5" font-weight="700" fill="#78350f">Key difference</text>
+<text x="640" y="710" font-size="11.5" fill="#78350f">· NVLink = <tspan font-weight="700">proprietary memory semantics</tspan> (cross-card load/store); Jalapeño = <tspan font-weight="700">Ethernet + messages</tspan></text>
+<text x="640" y="729" font-size="11.5" fill="#78350f">· Jalapeño <tspan font-weight="700">deleted</tspan> the cross-card coherence problem — its own stack can use explicit comms only</text>
+
+<text x="60" y="758" font-size="12.5" font-weight="700" fill="#b45309">The price and the payoff of this trade</text>
+<text x="60" y="780" font-size="11.5" fill="#78350f">Price: no NVLink-style "transparent" use of remote HBM as local memory; every cross-card move must be arranged explicitly at compile time.</text>
+<text x="60" y="800" font-size="11.5" fill="#78350f">Payoff: switches are off-the-shelf Broadcom Tomahawk 6, no in-house switch ASIC; ecosystem and supply risk drop sharply; and the area of a coherence directory / protocol engine is saved.</text>
+<text x="60" y="816" font-size="11.5" font-weight="700" fill="#b45309">Same logic as "9 months RTL to tapeout": any complexity that can be bought or deleted is never built in-house.</text>
+</svg>

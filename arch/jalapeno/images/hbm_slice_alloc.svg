@@ -1,0 +1,243 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="990" viewBox="0 0 1280 990" font-family="ui-sans-serif, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#64748b"/>
+    </marker>
+    <marker id="arRed" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arGrn" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#059669"/>
+    </marker>
+    <marker id="arBlu" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#1d4ed8"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="990" fill="#ffffff"/>
+  <text x="640" y="38" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">From HBM4 Specs to the Per-Core Bill: One Resource Allocation Chain</text>
+  <text x="640" y="64" text-anchor="middle" font-size="14" fill="#64748b">blue = first-hand fact [MU]  ·  grey = pooled estimate  ·  green = mapping that holds  ·  red = rejected option</text>
+
+  <!-- ============ STEP 1: HBM4 single stack facts ============ -->
+  <rect x="80" y="90" width="1120" height="128" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2"/>
+  <rect x="80" y="90" width="1120" height="30" rx="10" fill="#1d4ed8"/>
+  <rect x="80" y="110" width="1120" height="10" fill="#1d4ed8"/>
+  <text x="98" y="111" font-size="15" font-weight="700" fill="#ffffff">STEP 1  ·  Facts about a single HBM4 stack</text>
+  <text x="1182" y="111" text-anchor="end" font-size="13" fill="#dbeafe">[MU p7] [MU p9]</text>
+
+  <g font-size="13" fill="#0f172a" text-anchor="middle">
+    <rect x="100" y="134" width="140" height="42" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="170" y="152" font-size="16" font-weight="700" fill="#1d4ed8">32</text>
+    <text x="170" y="169" font-size="12" fill="#64748b">channel</text>
+
+    <rect x="252" y="134" width="140" height="42" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="322" y="152" font-size="16" font-weight="700" fill="#1d4ed8">64</text>
+    <text x="322" y="169" font-size="12" fill="#64748b">pseudo-channel</text>
+
+    <rect x="404" y="134" width="140" height="42" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="474" y="152" font-size="16" font-weight="700" fill="#1d4ed8">32 bit</text>
+    <text x="474" y="169" font-size="12" fill="#64748b">PC width</text>
+
+    <rect x="556" y="134" width="140" height="42" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="626" y="152" font-size="16" font-weight="700" fill="#1d4ed8">BL 8</text>
+    <text x="626" y="169" font-size="12" fill="#64748b">burst length</text>
+
+    <rect x="708" y="134" width="140" height="42" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="778" y="152" font-size="16" font-weight="700" fill="#1d4ed8">2,048</text>
+    <text x="778" y="169" font-size="12" fill="#64748b">Data I/O (DQ)</text>
+
+    <rect x="860" y="134" width="140" height="42" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+    <text x="930" y="152" font-size="16" font-weight="700" fill="#1d4ed8">256</text>
+    <text x="930" y="169" font-size="12" fill="#64748b">bank / die</text>
+
+    <rect x="1012" y="134" width="168" height="42" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+    <g transform="translate(1031.22,152.0) scale(1.453)" fill="#1d4ed8" data-plain="24 Gb = 3 GiB"><defs>
+<path id='ca0ae143f5-g0-50' d='M6.03736-2.570361H5.535243C5.499377-2.319303 5.415691-1.613948 5.236364-1.494396C5.140722-1.41071 4.208219-1.41071 4.028892-1.41071H2.175841C2.630137-1.793275 3.718057-2.701868 3.897385-2.833375C5.224408-3.825654 6.03736-4.435367 6.03736-5.583064C6.03736-6.993773 4.758157-7.84259 3.180075-7.84259C1.829141-7.84259 .669489-7.07746 .669489-5.941719C.669489-5.308095 1.183562-5.128767 1.458531-5.128767C1.829141-5.128767 2.259527-5.379826 2.259527-5.929763C2.259527-6.43188 1.888917-6.682939 1.518306-6.73076C1.996513-7.280697 2.630137-7.328518 2.881196-7.328518C3.981071-7.328518 4.507098-6.43188 4.507098-5.571108C4.507098-4.638605 3.873474-3.777833 3.383313-3.263761L.789041-.549938C.669489-.442341 .669489-.418431 .669489-.203238V0H5.69066L6.03736-2.570361Z'/>
+<path id='ca0ae143f5-g0-51' d='M3.120299-3.957161C4.459278-3.957161 4.459278-2.713823 4.459278-2.139975C4.459278-1.601993 4.459278-.334745 3.16812-.334745C2.917061-.334745 2.12802-.37061 1.554172-.777086C2.068244-.884682 2.247572-1.255293 2.247572-1.613948C2.247572-2.10411 1.900872-2.450809 1.41071-2.450809C.908593-2.450809 .561893-2.10411 .561893-1.601993C.561893-.502117 1.75741 .143462 3.227895 .143462C5.200498 .143462 6.144956-.944458 6.144956-2.139975C6.144956-2.725778 5.846077-3.861519 3.993026-4.184309C5.045081-4.507098 5.774346-5.248319 5.774346-6.192777C5.774346-7.089415 4.913574-7.84259 3.251806-7.84259C1.912827-7.84259 .932503-7.137235 .932503-6.168867C.932503-5.571108 1.398755-5.379826 1.709589-5.379826C2.056289-5.379826 2.47472-5.606974 2.47472-6.156912C2.47472-6.43188 2.355168-6.838356 1.793275-6.922042C2.295392-7.412204 3.108344-7.412204 3.180075-7.412204C4.244085-7.412204 4.244085-6.587298 4.244085-6.228643S4.196264-5.32005 3.813699-4.829888C3.502864-4.423412 3.19203-4.399502 2.737733-4.375592C2.594271-4.363636 2.355168-4.351681 2.307347-4.327771C2.235616-4.291905 2.235616-4.208219 2.235616-4.160399C2.235616-3.957161 2.307347-3.957161 2.546451-3.957161H3.120299Z'/>
+<path id='ca0ae143f5-g0-52' d='M5.176588-1.876961H6.336239V-2.391034H5.176588V-7.519801C5.176588-7.81868 5.164633-7.866501 4.865753-7.866501C4.65056-7.866501 4.62665-7.866501 4.483188-7.687173L.37061-2.391034V-1.876961H3.765878V-.514072H2.462765V0C2.809465-.02391 3.993026-.02391 4.423412-.02391C4.829888-.02391 6.01345-.02391 6.336239 0V-.514072H5.176588V-1.876961ZM3.873474-6.192777V-2.391034H.920548L3.873474-6.192777Z'/>
+<path id='ca0ae143f5-g0-61' d='M9.217435-3.957161C9.396762-3.957161 9.707597-3.957161 9.707597-4.291905C9.707597-4.614695 9.384807-4.614695 9.22939-4.614695H1.219427C1.06401-4.614695 .74122-4.614695 .74122-4.291905C.74122-3.957161 1.052055-3.957161 1.231382-3.957161H9.217435ZM9.22939-1.350934C9.384807-1.350934 9.707597-1.350934 9.707597-1.673724C9.707597-2.008468 9.396762-2.008468 9.217435-2.008468H1.231382C1.052055-2.008468 .74122-2.008468 .74122-1.673724C.74122-1.350934 1.06401-1.350934 1.219427-1.350934H9.22939Z'/>
+<path id='ca0ae143f5-g0-66' d='M.466252-8.201245V-7.687173H1.733499V-.514072H.466252V0H5.869988C7.84259 0 8.810959-1.06401 8.810959-2.211706C8.810959-3.347447 7.81868-4.172354 6.372105-4.27995C8.093649-4.60274 8.428394-5.583064 8.428394-6.144956C8.428394-7.244832 7.424159-8.201245 5.511333-8.201245H.466252ZM3.203985-4.459278V-7.687173H5.36787C6.599253-7.687173 6.850311-6.75467 6.850311-6.156912C6.850311-5.32005 6.38406-4.459278 4.985305-4.459278H3.203985ZM3.203985-.514072V-4.064757H5.583064C6.981818-4.064757 7.185056-2.773599 7.185056-2.235616C7.185056-1.482441 6.77858-.514072 5.403736-.514072H3.203985Z'/>
+<path id='ca0ae143f5-g0-71' d='M8.954421-2.749689H9.886924V-3.263761C9.6-3.239851 8.320797-3.239851 7.938232-3.239851C7.208966-3.239851 6.419925-3.239851 5.69066-3.263761V-2.749689H7.376339V-1.530262C7.376339-1.279203 7.376339-.944458 6.898132-.645579C6.659029-.490162 6.288418-.37061 5.786301-.37061C5.104857-.37061 3.921295-.537983 3.180075-1.41071C2.713823-1.948692 2.426899-2.677958 2.426899-4.112578C2.426899-5.34396 2.630137-6.180822 3.16812-6.814446C3.93325-7.711083 5.128767-7.830635 5.702615-7.830635C6.599253-7.830635 8.045828-7.328518 8.404483-5.224408C8.428394-5.116812 8.53599-5.116812 8.679452-5.116812C8.954421-5.116812 8.954421-5.140722 8.954421-5.427646V-8.033873C8.954421-8.308842 8.954421-8.344707 8.691407-8.344707L7.79477-7.483935C7.12528-8.057783 6.324284-8.344707 5.439601-8.344707C2.582316-8.344707 .74122-6.611208 .74122-4.100623C.74122-1.637858 2.52254 .143462 5.451557 .143462C6.252553 .143462 7.197011-.035866 7.687173-.669489C8.093649-.286924 8.775093 0 8.810959 0C8.954421 0 8.954421-.119552 8.954421-.310834V-2.749689Z'/>
+<path id='ca0ae143f5-g0-98' d='M2.486675-8.296887L.418431-8.201245V-7.687173C1.159651-7.687173 1.243337-7.687173 1.243337-7.220922V0H1.745455C1.948692-.227148 2.15193-.454296 2.343213-.6934C2.952927-.059776 3.610461 .071731 4.088667 .071731C5.738481 .071731 7.005729-.932503 7.005729-2.666002C7.005729-4.303861 5.881943-5.379826 4.244085-5.379826C3.53873-5.379826 2.976837-5.152677 2.486675-4.770112V-8.296887ZM2.546451-4.196264C2.964882-4.770112 3.58655-4.985305 4.088667-4.985305C5.571108-4.985305 5.571108-3.466999 5.571108-2.677958C5.571108-2.139975 5.571108-1.458531 5.284184-1.016189C4.913574-.442341 4.351681-.32279 3.969116-.32279C3.156164-.32279 2.713823-.896638 2.546451-1.159651V-4.196264Z'/>
+<path id='ca0ae143f5-g0-105' d='M2.666002-7.44807C2.666002-7.938232 2.271482-8.308842 1.80523-8.308842C1.315068-8.308842 .944458-7.902366 .944458-7.44807S1.315068-6.587298 1.80523-6.587298C2.271482-6.587298 2.666002-6.957908 2.666002-7.44807ZM.561893-5.284184V-4.770112C1.267248-4.770112 1.350934-4.770112 1.350934-4.303861V-.514072H.526027V0C.800996-.02391 1.625903-.02391 1.948692-.02391C2.283437-.02391 3.048568-.02391 3.335492 0V-.514072H2.594271V-5.379826L.561893-5.284184Z'/>
+</defs>
+<g id='ca0ae143f5-page1'>
+<use x='0' y='0' xlink:href='#ca0ae143f5-g0-50'/>
+<use x='6.724782' y='0' xlink:href='#ca0ae143f5-g0-52'/>
+<use x='17.932752' y='0' xlink:href='#ca0ae143f5-g0-71'/>
+<use x='28.50422' y='0' xlink:href='#ca0ae143f5-g0-98'/>
+<use x='39.79518' y='0' xlink:href='#ca0ae143f5-g0-61'/>
+<use x='54.074944' y='0' xlink:href='#ca0ae143f5-g0-51'/>
+<use x='65.282914' y='0' xlink:href='#ca0ae143f5-g0-71'/>
+<use x='75.854382' y='0' xlink:href='#ca0ae143f5-g0-105'/>
+<use x='79.590372' y='0' xlink:href='#ca0ae143f5-g0-66'/>
+</g></g>
+    <text x="1096" y="169" font-size="12" fill="#64748b">die capacity</text>
+  </g>
+  <text x="100" y="199" font-size="12.5" fill="#059669">Self-check: 64 PC × 32 bit = 2,048 DQ ✓  ·  32 bit × BL8 = 256 bit prefetch ✓  ·  2 PC share C/A, data buses independent [MU p9]</text>
+
+  <!-- arrow 1 -->
+  <line x1="640" y1="218" x2="640" y2="256" stroke="#64748b" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="654" y="242" font-size="13" fill="#0f172a">× 6 stacks, each 12-Hi (36 GiB ÷ 3 GiB)</text>
+
+  <!-- ============ STEP 2: pooled total ============ -->
+  <rect x="80" y="262" width="1120" height="126" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <rect x="80" y="262" width="1120" height="30" rx="10" fill="#64748b"/>
+  <rect x="80" y="282" width="1120" height="10" fill="#64748b"/>
+  <text x="98" y="283" font-size="15" font-weight="700" fill="#ffffff">STEP 2  ·  Pooled totals across 6 stacks</text>
+  <text x="1182" y="283" text-anchor="end" font-size="13" fill="#e2e8f0">estimate</text>
+
+  <g font-size="13" text-anchor="middle">
+    <rect x="100" y="306" width="168" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="184" y="325" font-size="17" font-weight="700" fill="#0f172a">192</text>
+    <text x="184" y="342" font-size="12" fill="#64748b">channel</text>
+
+    <rect x="280" y="306" width="168" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="364" y="325" font-size="17" font-weight="700" fill="#0f172a">384</text>
+    <text x="364" y="342" font-size="12" fill="#64748b">pseudo-channel</text>
+
+    <rect x="460" y="306" width="168" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="544" y="325" font-size="17" font-weight="700" fill="#0f172a">12,288</text>
+    <text x="544" y="342" font-size="12" fill="#64748b">DQ</text>
+
+    <rect x="640" y="306" width="168" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="724" y="325" font-size="17" font-weight="700" fill="#0f172a">18,432</text>
+    <text x="724" y="342" font-size="12" fill="#64748b">bank</text>
+
+    <rect x="820" y="306" width="168" height="44" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+    <text x="904" y="325" font-size="17" font-weight="700" fill="#0f172a">216 GiB</text>
+    <text x="904" y="342" font-size="12" fill="#64748b">capacity</text>
+
+    <rect x="1000" y="306" width="180" height="44" rx="6" fill="#ffffff" stroke="#059669" stroke-width="1.6"/>
+    <text x="1090" y="325" font-size="17" font-weight="700" fill="#059669">15,360 GB/s</text>
+    <text x="1090" y="342" font-size="12" fill="#64748b">bandwidth @10 Gbps</text>
+  </g>
+  <text x="100" y="371" font-size="12.5" fill="#0f172a">384 PC × 32 bit × 10 Gbps ÷ 8 = <tspan font-weight="700" fill="#059669">15,360 GB/s</tspan> = the published 15.4 TB/s ✓  ·  nominal 11 Gbps would give 16.9 TB/s, 10% too high → <tspan font-weight="700">confirms the 10 Gbps bin</tspan></text>
+
+  <!-- arrow 2 with rejection -->
+  <line x1="400" y1="388" x2="400" y2="436" stroke="#dc2626" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arRed)"/>
+  <rect x="416" y="396" width="330" height="36" rx="6" fill="#fef2f2" stroke="#dc2626"/>
+  <text x="430" y="412" font-size="12.5" font-weight="700" fill="#dc2626">Intuition: one core owns part of one stack</text>
+  <text x="430" y="426" font-size="12" fill="#dc2626">64 cores ÷ 6 stacks = 10.67 ✗ not integral → out</text>
+
+  <line x1="880" y1="388" x2="880" y2="436" stroke="#059669" stroke-width="2" marker-end="url(#arGrn)"/>
+  <text x="896" y="418" font-size="13" font-weight="700" fill="#059669">Split by package left-right symmetry</text>
+
+  <!-- ============ STEP 3: symmetric split ============ -->
+  <rect x="80" y="442" width="1120" height="280" rx="10" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+  <rect x="80" y="442" width="1120" height="30" rx="10" fill="#059669"/>
+  <rect x="80" y="462" width="1120" height="10" fill="#059669"/>
+  <text x="98" y="463" font-size="15" font-weight="700" fill="#ffffff">STEP 3  ·  Split into two halves per the [HC p32] package floorplan — 3 stacks + 32 cores per side</text>
+  <text x="1182" y="463" text-anchor="end" font-size="13" fill="#d1fae5">estimate</text>
+
+  <!-- left stacks -->
+  <g>
+    <rect x="104" y="492" width="76" height="150" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+    <text x="142" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">HBM 0</text>
+    <text x="142" y="529" text-anchor="middle" font-size="11" fill="#64748b">32 ch</text>
+    <rect x="192" y="492" width="76" height="150" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+    <text x="230" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">HBM 1</text>
+    <text x="230" y="529" text-anchor="middle" font-size="11" fill="#64748b">32 ch</text>
+    <rect x="280" y="492" width="76" height="150" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+    <text x="318" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">HBM 2</text>
+    <text x="318" y="529" text-anchor="middle" font-size="11" fill="#64748b">32 ch</text>
+  </g>
+
+  <!-- compute die -->
+  <rect x="392" y="492" width="496" height="150" rx="8" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>
+  <text x="640" y="513" text-anchor="middle" font-size="14" font-weight="700" fill="#0f172a">COMPUTE DIE  ·  64 core slice</text>
+  <line x1="640" y1="522" x2="640" y2="634" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <text x="516" y="536" text-anchor="middle" font-size="12" fill="#64748b">left 32 cores</text>
+  <text x="764" y="536" text-anchor="middle" font-size="12" fill="#64748b">right 32 cores</text>
+
+  <!-- core i highlighted on left -->
+  <rect x="410" y="546" width="94" height="34" rx="5" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <text x="457" y="568" text-anchor="middle" font-size="12.5" font-weight="700" fill="#059669">core i</text>
+  <g font-size="11" fill="#94a3b8" text-anchor="middle">
+    <rect x="512" y="546" width="52" height="34" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="538" y="567">core</text>
+    <rect x="572" y="546" width="52" height="34" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="598" y="567">…</text>
+    <rect x="660" y="546" width="52" height="34" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="686" y="567">core</text>
+    <rect x="720" y="546" width="52" height="34" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="746" y="567">…</text>
+    <rect x="780" y="546" width="94" height="34" rx="5" fill="#ffffff" stroke="#e2e8f0"/>
+    <text x="827" y="567">core i+32</text>
+  </g>
+  <text x="516" y="604" text-anchor="middle" font-size="11.5" fill="#64748b">96 channels ÷ 32 cores = 3 ✓</text>
+  <text x="516" y="620" text-anchor="middle" font-size="11.5" fill="#64748b">192 PC ÷ 32 cores = 6 ✓</text>
+  <text x="764" y="604" text-anchor="middle" font-size="11.5" fill="#64748b">same-side mirror, same rule</text>
+  <text x="764" y="620" text-anchor="middle" font-size="11.5" fill="#64748b">the two halves share no stack</text>
+
+  <!-- right stacks -->
+  <g>
+    <rect x="924" y="492" width="76" height="150" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+    <text x="962" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">HBM 3</text>
+    <text x="962" y="529" text-anchor="middle" font-size="11" fill="#64748b">32 ch</text>
+    <rect x="1012" y="492" width="76" height="150" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+    <text x="1050" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">HBM 4</text>
+    <text x="1050" y="529" text-anchor="middle" font-size="11" fill="#64748b">32 ch</text>
+    <rect x="1100" y="492" width="76" height="150" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+    <text x="1138" y="512" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">HBM 5</text>
+    <text x="1138" y="529" text-anchor="middle" font-size="11" fill="#64748b">32 ch</text>
+  </g>
+
+  <!-- core i takes 1 channel from each of 3 same-side stacks -->
+  <path d="M 410 558 L 356 550" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arGrn)"/>
+  <path d="M 410 563 L 268 570" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arGrn)"/>
+  <path d="M 410 570 L 180 596" stroke="#059669" stroke-width="2" fill="none" marker-end="url(#arGrn)"/>
+  <rect x="104" y="656" width="284" height="50" rx="5" fill="#ecfdf5" stroke="#059669"/>
+  <text x="246" y="675" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">core i takes one full channel from</text>
+  <text x="246" y="694" text-anchor="middle" font-size="12" font-weight="700" fill="#059669">each of the 3 same-side stacks</text>
+
+  <rect x="400" y="656" width="800" height="50" rx="5" fill="#fffbeb" stroke="#d97706"/>
+  <text x="418" y="675" font-size="12.5" fill="#92400e">Spreading deliberately over 3 stacks is the precondition for [SA]'s channel-level yield harvesting:</text>
+  <text x="418" y="694" font-size="12.5" fill="#92400e">Mask 1 channel: that core drops to 2/3 bandwidth but still works, the other 63 never notice</text>
+
+  <!-- arrow 3 -->
+  <line x1="640" y1="722" x2="640" y2="758" stroke="#059669" stroke-width="2" marker-end="url(#arGrn)"/>
+
+  <!-- ============ STEP 4: per core bill ============ -->
+  <rect x="80" y="764" width="1120" height="128" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+  <rect x="80" y="764" width="1120" height="30" rx="10" fill="#059669"/>
+  <rect x="80" y="784" width="1120" height="10" fill="#059669"/>
+  <text x="98" y="785" font-size="15" font-weight="700" fill="#ffffff">STEP 4  ·  The full bill for one core slice</text>
+  <text x="1182" y="785" text-anchor="end" font-size="13" fill="#d1fae5">estimate</text>
+
+  <g text-anchor="middle">
+    <rect x="100" y="808" width="150" height="46" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="175" y="828" font-size="17" font-weight="700" fill="#059669">3</text>
+    <text x="175" y="845" font-size="12" fill="#64748b">full channels</text>
+
+    <rect x="262" y="808" width="150" height="46" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="337" y="828" font-size="17" font-weight="700" fill="#059669">6</text>
+    <text x="337" y="845" font-size="12" fill="#64748b">pseudo-channel</text>
+
+    <rect x="424" y="808" width="150" height="46" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="499" y="828" font-size="17" font-weight="700" fill="#059669">192 bit</text>
+    <text x="499" y="845" font-size="12" fill="#64748b">HBM-side pin width</text>
+
+    <rect x="586" y="808" width="150" height="46" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="661" y="828" font-size="17" font-weight="700" fill="#059669">240 GB/s</text>
+    <text x="661" y="845" font-size="12" fill="#64748b">bandwidth</text>
+
+    <rect x="748" y="808" width="150" height="46" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="823" y="828" font-size="17" font-weight="700" fill="#059669">288</text>
+    <text x="823" y="845" font-size="12" fill="#64748b">bank</text>
+
+    <rect x="910" y="808" width="150" height="46" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="985" y="828" font-size="17" font-weight="700" fill="#059669">3.375 GiB</text>
+    <text x="985" y="845" font-size="12" fill="#64748b">capacity</text>
+
+    <rect x="1072" y="808" width="108" height="46" rx="6" fill="#ffffff" stroke="#6ee7b7"/>
+    <text x="1126" y="828" font-size="17" font-weight="700" fill="#059669">3 + 6</text>
+    <text x="1126" y="845" font-size="12" fill="#64748b">ctrl + queues</text>
+  </g>
+  <text x="100" y="877" font-size="12.5" fill="#0f172a">240 GB/s : 3.375 GiB = the whole local memory can be read <tspan font-weight="700">71 times per second</tspan> (B200 ≈ 42) — the direct constraint on decode's repeated full KV-cache scans</text>
+
+  <!-- ============ bottom conclusion ============ -->
+  <rect x="80" y="912" width="1120" height="56" rx="10" fill="#0f172a"/>
+  <text x="640" y="936" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">Core count = 2 sides × channels per HBM4 stack = 2 × 32 = 64</text>
+  <text x="640" y="957" text-anchor="middle" font-size="12.5" fill="#94a3b8">Not rounding core count to a power of two, but making it equal the memory's concurrent channel count  ·  the same rule on HBM3E (16 ch/stack) yields only 32 cores</text>
+</svg>

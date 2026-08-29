@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1012" viewBox="0 0 1300 1012" font-family="ui-sans-serif, -apple-system, 'Helvetica Neue', 'PingFang SC', Arial, sans-serif">
+
+<rect width="1300" height="1012" fill="#ffffff"/>
+<text x="650" y="36" font-size="21" fill="#0f172a" text-anchor="middle" font-weight="700">Four pools in a fixed ratio: the request mix and the scheduling decision both leave silicon idle</text>
+<text x="650" y="60" font-size="12" fill="#64748b" text-anchor="middle">A worked example built from the formula in 7.5: every pool has capacity C = 1. The dashed frame is the capacity bought; bar height is what each pool actually uses under five mixes</text>
+<rect x="331.435" y="78" width="20" height="14" fill="#dbeafe" rx="3" stroke="#2563eb" stroke-width="1.4"/>
+<text x="358.435" y="90" font-size="11.5" fill="#1e3a8a" font-weight="700">prefill pool</text>
+<rect x="438.485" y="78" width="20" height="14" fill="#fee2e2" rx="3" stroke="#dc2626" stroke-width="1.4"/>
+<text x="465.485" y="90" font-size="11.5" fill="#7f1d1d" font-weight="700">decode pool</text>
+<rect x="552.205" y="78" width="20" height="14" fill="#fef3c7" rx="3" stroke="#d97706" stroke-width="1.4"/>
+<text x="579.205" y="90" font-size="11.5" fill="#78350f" font-weight="700">speculate pool</text>
+<rect x="678.805" y="78" width="20" height="14" fill="#ede9fe" rx="3" stroke="#7c3aed" stroke-width="1.4"/>
+<text x="705.805" y="90" font-size="11.5" fill="#4c1d95" font-weight="700">verify pool</text>
+<rect x="784.935" y="78" width="20" height="14" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="3"/>
+<text x="811.935" y="90" font-size="11.5" fill="#334155" font-weight="700">dashed frame = capacity bought</text>
+<rect x="96" y="118" width="1178" height="340" fill="#ffffff" stroke="#94a3b8" stroke-width="1.4"/>
+<rect x="802.8" y="118" width="471.2" height="340" fill="#f8fafc"/>
+<line x1="96" y1="458" x2="1274" y2="458" stroke="#e2e8f0" stroke-width="1"/>
+<text x="86" y="462" font-size="11" fill="#475569" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.00</text>
+<line x1="96" y1="390" x2="1274" y2="390" stroke="#e2e8f0" stroke-width="1"/>
+<text x="86" y="394" font-size="11" fill="#475569" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.25</text>
+<line x1="96" y1="322" x2="1274" y2="322" stroke="#e2e8f0" stroke-width="1"/>
+<text x="86" y="326" font-size="11" fill="#475569" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<line x1="96" y1="254" x2="1274" y2="254" stroke="#e2e8f0" stroke-width="1"/>
+<text x="86" y="258" font-size="11" fill="#475569" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.75</text>
+<line x1="96" y1="186" x2="1274" y2="186" stroke="#e2e8f0" stroke-width="1"/>
+<text x="86" y="190" font-size="11" fill="#475569" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<line x1="96" y1="118" x2="1274" y2="118" stroke="#e2e8f0" stroke-width="1"/>
+<text x="86" y="122" font-size="11" fill="#475569" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.25</text>
+<text x="30" y="288" font-size="12.5" fill="#334155" font-weight="700" text-anchor="middle" transform="rotate(-90 30 288)">pool occupancy (C = 1 is full)</text>
+<line x1="331.6" y1="118" x2="331.6" y2="458" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="567.2" y1="118" x2="567.2" y2="458" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="802.8" y1="118" x2="802.8" y2="458" stroke="#e2e8f0" stroke-width="1"/>
+<line x1="1038.4" y1="118" x2="1038.4" y2="458" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="113.8" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="113.8" y="186" width="44" height="272" fill="#dbeafe" rx="4" stroke="#2563eb" stroke-width="2"/>
+<text x="135.8" y="176" font-size="11.5" fill="#1e3a8a" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<rect x="165.8" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="165.8" y="186" width="44" height="272" fill="#fee2e2" rx="4" stroke="#dc2626" stroke-width="2"/>
+<text x="187.8" y="176" font-size="11.5" fill="#7f1d1d" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<rect x="217.8" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="217.8" y="186" width="44" height="272" fill="#fef3c7" rx="4" stroke="#d97706" stroke-width="2"/>
+<text x="239.8" y="176" font-size="11.5" fill="#78350f" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<rect x="269.8" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="269.8" y="186" width="44" height="272" fill="#ede9fe" rx="4" stroke="#7c3aed" stroke-width="2"/>
+<text x="291.8" y="176" font-size="11.5" fill="#4c1d95" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<rect x="349.4" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="349.4" y="186" width="44" height="272" fill="#dbeafe" rx="4" stroke="#2563eb" stroke-width="2"/>
+<text x="371.4" y="176" font-size="11.5" fill="#1e3a8a" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<text x="375.25" y="240" font-size="11" fill="#dc2626" font-weight="700" text-anchor="middle" transform="rotate(-90 375.25 240)">bottleneck</text>
+<rect x="401.4" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="401.4" y="322" width="44" height="136" fill="#fee2e2" rx="4" stroke="#dc2626" stroke-width="2"/>
+<text x="423.4" y="312" font-size="11.5" fill="#7f1d1d" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<text x="427.25" y="245" font-size="11" fill="#475569" font-weight="700" text-anchor="middle" transform="rotate(-90 427.25 245)">50% idle</text>
+<rect x="453.4" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="453.4" y="322" width="44" height="136" fill="#fef3c7" rx="4" stroke="#d97706" stroke-width="2"/>
+<text x="475.4" y="312" font-size="11.5" fill="#78350f" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<text x="479.25" y="245" font-size="11" fill="#475569" font-weight="700" text-anchor="middle" transform="rotate(-90 479.25 245)">50% idle</text>
+<rect x="505.4" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="505.4" y="322" width="44" height="136" fill="#ede9fe" rx="4" stroke="#7c3aed" stroke-width="2"/>
+<text x="527.4" y="312" font-size="11.5" fill="#4c1d95" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<text x="531.25" y="245" font-size="11" fill="#475569" font-weight="700" text-anchor="middle" transform="rotate(-90 531.25 245)">50% idle</text>
+<rect x="585" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="585" y="322" width="44" height="136" fill="#dbeafe" rx="4" stroke="#2563eb" stroke-width="2"/>
+<text x="607" y="312" font-size="11.5" fill="#1e3a8a" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<text x="610.85" y="245" font-size="11" fill="#475569" font-weight="700" text-anchor="middle" transform="rotate(-90 610.85 245)">50% idle</text>
+<rect x="637" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="637" y="322" width="44" height="136" fill="#fee2e2" rx="4" stroke="#dc2626" stroke-width="2"/>
+<text x="659" y="312" font-size="11.5" fill="#7f1d1d" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<text x="662.85" y="245" font-size="11" fill="#475569" font-weight="700" text-anchor="middle" transform="rotate(-90 662.85 245)">50% idle</text>
+<rect x="689" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="689" y="322" width="44" height="136" fill="#fef3c7" rx="4" stroke="#d97706" stroke-width="2"/>
+<text x="711" y="312" font-size="11.5" fill="#78350f" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<text x="714.85" y="245" font-size="11" fill="#475569" font-weight="700" text-anchor="middle" transform="rotate(-90 714.85 245)">50% idle</text>
+<rect x="741" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="741" y="186" width="44" height="272" fill="#ede9fe" rx="4" stroke="#7c3aed" stroke-width="2"/>
+<text x="763" y="176" font-size="11.5" fill="#4c1d95" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<text x="766.85" y="240" font-size="11" fill="#dc2626" font-weight="700" text-anchor="middle" transform="rotate(-90 766.85 240)">bottleneck</text>
+<rect x="820.6" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="820.6" y="322" width="44" height="136" fill="#dbeafe" rx="4" stroke="#2563eb" stroke-width="2"/>
+<text x="842.6" y="312" font-size="11.5" fill="#1e3a8a" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<text x="846.45" y="245" font-size="11" fill="#475569" font-weight="700" text-anchor="middle" transform="rotate(-90 846.45 245)">50% idle</text>
+<rect x="872.6" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="872.6" y="186" width="44" height="272" fill="#fee2e2" rx="4" stroke="#dc2626" stroke-width="2"/>
+<text x="894.6" y="176" font-size="11.5" fill="#7f1d1d" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<text x="898.45" y="240" font-size="11" fill="#dc2626" font-weight="700" text-anchor="middle" transform="rotate(-90 898.45 240)">bottleneck</text>
+<rect x="924.6" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<text x="946.6" y="448" font-size="11.5" fill="#475569" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.00</text>
+<text x="950.45" y="313" font-size="11" fill="#dc2626" font-weight="700" text-anchor="middle" transform="rotate(-90 950.45 313)">100% idle</text>
+<rect x="976.6" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<text x="998.6" y="448" font-size="11.5" fill="#475569" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.00</text>
+<text x="1002.45" y="313" font-size="11" fill="#dc2626" font-weight="700" text-anchor="middle" transform="rotate(-90 1002.45 313)">100% idle</text>
+<rect x="1056.2" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="1056.2" y="322" width="44" height="136" fill="#dbeafe" rx="4" stroke="#2563eb" stroke-width="2"/>
+<text x="1078.2" y="312" font-size="11.5" fill="#1e3a8a" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.50</text>
+<text x="1082.05" y="245" font-size="11" fill="#475569" font-weight="700" text-anchor="middle" transform="rotate(-90 1082.05 245)">50% idle</text>
+<rect x="1108.2" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<text x="1130.2" y="448" font-size="11.5" fill="#475569" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">0.00</text>
+<text x="1134.05" y="313" font-size="11" fill="#dc2626" font-weight="700" text-anchor="middle" transform="rotate(-90 1134.05 313)">100% idle</text>
+<rect x="1160.2" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="1160.2" y="186" width="44" height="272" fill="#fef3c7" rx="4" stroke="#d97706" stroke-width="2"/>
+<text x="1182.2" y="176" font-size="11.5" fill="#78350f" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<text x="1186.05" y="240" font-size="11" fill="#dc2626" font-weight="700" text-anchor="middle" transform="rotate(-90 1186.05 240)">bottleneck</text>
+<rect x="1212.2" y="186" width="44" height="272" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4,3" rx="4"/>
+<rect x="1212.2" y="186" width="44" height="272" fill="#ede9fe" rx="4" stroke="#7c3aed" stroke-width="2"/>
+<text x="1234.2" y="176" font-size="11.5" fill="#4c1d95" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">1.00</text>
+<text x="1238.05" y="240" font-size="11" fill="#dc2626" font-weight="700" text-anchor="middle" transform="rotate(-90 1238.05 240)">bottleneck</text>
+<text x="213.8" y="480" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="700">baseline mix (β = 0.5)</text>
+<text x="213.8" y="500" font-size="11" fill="#475569" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">W = (1, 1, 1, 1)</text>
+<text x="213.8" y="522" font-size="12" fill="#047857" text-anchor="middle" font-weight="700">servable rate R = 1.0</text>
+<text x="449.4" y="480" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="700">long context</text>
+<text x="449.4" y="500" font-size="11" fill="#475569" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">W = (2, 1, 1, 1)</text>
+<text x="449.4" y="522" font-size="12" fill="#dc2626" text-anchor="middle" font-weight="700">servable rate R = 0.5</text>
+<text x="685" y="480" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="700">expert-heavy MoE</text>
+<text x="685" y="500" font-size="11" fill="#475569" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">W = (1, 1, 1, 2)</text>
+<text x="685" y="522" font-size="12" fill="#dc2626" text-anchor="middle" font-weight="700">servable rate R = 0.5</text>
+<text x="920.6" y="480" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="700">α collapse (β → 0)</text>
+<text x="920.6" y="500" font-size="11" fill="#475569" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">W = (1, 2, 0, 0)</text>
+<text x="920.6" y="522" font-size="12" fill="#dc2626" text-anchor="middle" font-weight="700">servable rate R = 0.5</text>
+<text x="1156.2" y="480" font-size="13" fill="#0f172a" text-anchor="middle" font-weight="700">high α (β → 1)</text>
+<text x="1156.2" y="500" font-size="11" fill="#475569" text-anchor="middle" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">W = (1, 0, 2, 2)</text>
+<text x="1156.2" y="522" font-size="12" fill="#dc2626" text-anchor="middle" font-weight="700">servable rate R = 0.5</text>
+<path d="M802.8,534 L802.8,542 L1274,542 L1274,534" fill="none" stroke="#b45309" stroke-width="1.4"/>
+<text x="1038.4" y="560" font-size="12" fill="#78350f" text-anchor="middle" font-weight="700">same requests, only the scheduling decision moved</text>
+<rect x="26" y="580" width="620" height="196" fill="#f8fafc" rx="10" stroke="#94a3b8" stroke-width="1.6"/>
+<text x="46" y="606" font-size="14" fill="#0f172a" font-weight="700">Why one pool going bottleneck slows the other three down</text>
+<text x="336" y="642" font-size="16" fill="#0f172a" text-anchor="middle" font-weight="700" font-family="ui-monospace,SFMono-Regular,Menlo,monospace">R ≤ min(C<tspan baseline-shift="sub" font-size="0.74em">i</tspan>/W<tspan baseline-shift="sub" font-size="0.74em">i</tspan>),   i ∈ {p, d, s, v}</text>
+<text x="46" y="676" font-size="11" fill="#334155">A request traverses 4 pools, not 3, so the min has one more candidate to be pulled down by.</text>
+<text x="46" y="699" font-size="11" fill="#334155">The moment one pool&#x27;s W grows, R is pulled down by it and the other three drop with it.</text>
+<text x="46" y="722" font-size="11" fill="#334155">Yet the idle pools keep paying for package, HBM, I/O, network and cooling.</text>
+<text x="46" y="745" font-size="11" fill="#334155">All four saturated at once means the mix matches the ratio, not a bottleneck.</text>
+<rect x="666" y="580" width="608" height="196" fill="#f0fdf4" rx="10" stroke="#047857" stroke-width="1.6"/>
+<text x="686" y="606" font-size="14" fill="#065f46" font-weight="700">What changes when the heterogeneity moves onto one die</text>
+<text x="686" y="638" font-size="11" fill="#065f46">Capacity is no longer cut into four fixed shares. The four phases draw</text>
+<text x="686" y="661" font-size="11" fill="#065f46">on the same resources, so R falls neither with the request mix nor when</text>
+<text x="686" y="684" font-size="11" fill="#065f46">β moves. Inactive blocks can be clock or power gated, and KV never changes</text>
+<text x="686" y="707" font-size="11" fill="#065f46">hands between decode and verify. The price is die area and on-chip scheduling.</text>
+<rect x="26" y="800" width="1248" height="192" fill="#eff6ff" rx="10" stroke="#2563eb" stroke-width="1.6"/>
+<text x="46" y="826" font-size="14.5" fill="#1d4ed8" font-weight="700">Conventions and limits of this chart</text>
+<text x="46" y="854" font-size="11.5" fill="#1e3a8a">· The five workload vectors are chosen to expose the mechanism; they are not measured loads from the PDF, which only claims that the ratio shifts.</text>
+<text x="46" y="878" font-size="11.5" fill="#1e3a8a">· Each pool&#x27;s C and W are normalised to its own load under the baseline mix, so W = 1 means exactly the capacity that was bought for it.</text>
+<text x="46" y="902" font-size="11.5" fill="#1e3a8a">· Long context doubles prefill work; expert-heavy MoE doubles verify&#x27;s HBM and all-to-all pressure. These map onto the analyses in 7.1 and 7.2.</text>
+<text x="46" y="926" font-size="11.5" fill="#1e3a8a">· In the last two columns the requests, model and context never change. Only β moves: the share of output tokens taking the speculative path, set by acceptance rate and scheduler together.</text>
+<text x="46" y="950" font-size="11.5" fill="#1e3a8a">· The single-die answer needs two things to hold: leakage and retention power of inactive blocks are genuinely low, and the extra area does not degrade the PPA of the active blocks too much.</text>
+<text x="46" y="974" font-size="11.5" fill="#1e3a8a">· The PDF gives no power-state residency and no block-level leakage, so this remains a sound architectural claim rather than a measured post-silicon result.</text>
+</svg>

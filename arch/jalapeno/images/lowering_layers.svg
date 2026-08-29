@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1360" height="1000" viewBox="0 0 1360 1000" font-family="ui-sans-serif, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+<defs>
+<marker id="mb" markerWidth="10" markerHeight="10" refX="8" refY="3.4" orient="auto"><path d="M0,0 L8,3.4 L0,6.8 z" fill="#1d4ed8"/></marker>
+<marker id="mr" markerWidth="10" markerHeight="10" refX="8" refY="3.4" orient="auto"><path d="M0,0 L8,3.4 L0,6.8 z" fill="#b91c1c"/></marker>
+<marker id="ms" markerWidth="10" markerHeight="10" refX="8" refY="3.4" orient="auto"><path d="M0,0 L8,3.4 L0,6.8 z" fill="#475569"/></marker>
+</defs>
+
+<rect width="1360" height="1000" fill="#ffffff"/>
+<text x="40" y="40" font-size="21" font-weight="700" fill="#0f172a">Where lowering forks and where it merges · eight layers · the ninth Jalapeño must insert</text>
+<text x="40" y="62" font-size="12" fill="#475569">Panel A and the left half of Panel B are upstream facts [GL 2.2 / 4.2]; the right half of Panel B and Panel C are this article's reasoning.</text>
+
+<!-- ============ Panel A ============ -->
+<rect x="36" y="80" width="1288" height="196" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="56" y="106" font-size="15" font-weight="700" fill="#0f172a">A · Fork at the entry, merge at TTGIR: from TTGIR on, both paths share one lowering</text>
+
+<rect x="62" y="122" width="176" height="52" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="150" y="143" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Triton-style source</text>
+<text x="150" y="161" text-anchor="middle" font-size="10.5" fill="#1e40af">tl.dot / tl.exp2</text>
+
+<rect x="62" y="192" width="176" height="52" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="150" y="213" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">Gluon-style source</text>
+<text x="150" y="231" text-anchor="middle" font-size="10.5" fill="#1e40af">explicit layout / channel</text>
+
+<rect x="290" y="122" width="230" height="52" rx="8" fill="#fefce8" stroke="#b45309" stroke-width="1.6"/>
+<text x="405" y="143" text-anchor="middle" font-size="12.5" font-weight="700" fill="#78350f">compiler infers layout</text>
+<text x="405" y="161" text-anchor="middle" font-size="10.5" fill="#92400e">heuristics need retuning per gen</text>
+
+<rect x="290" y="192" width="230" height="52" rx="8" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+<text x="405" y="213" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">author fixes the layout</text>
+<text x="405" y="231" text-anchor="middle" font-size="10.5" fill="#047857">backend only completes + checks</text>
+
+<rect x="576" y="152" width="212" height="66" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2.6"/>
+<text x="682" y="176" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">TTGIR · merge point</text>
+<text x="682" y="195" text-anchor="middle" font-size="10.5" fill="#1e40af">one IR, carrying layout attrs</text>
+<text x="682" y="210" text-anchor="middle" font-size="10.5" fill="#1e40af">the fork lives only in the frontend</text>
+
+<rect x="840" y="152" width="212" height="66" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="946" y="176" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">one shared lowering</text>
+<text x="946" y="195" text-anchor="middle" font-size="10.5" fill="#1e40af">L4 → L7, see Panel B</text>
+<text x="946" y="210" text-anchor="middle" font-size="10.5" fill="#1e40af">fully shared by both paths</text>
+
+<rect x="1104" y="152" width="196" height="66" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
+<text x="1202" y="176" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Output</text>
+<text x="1202" y="195" text-anchor="middle" font-size="10.5" fill="#334155">LLVM IR → PTX → cubin</text>
+<text x="1202" y="210" text-anchor="middle" font-size="10.5" fill="#334155">Jalapeño side: asm-like</text>
+
+<line x1="238" y1="148" x2="286" y2="148" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#mb)"/>
+<line x1="238" y1="218" x2="286" y2="218" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#mb)"/>
+<path d="M520,148 L548,148 L548,178 L572,178" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#mb)"/>
+<path d="M520,218 L548,218 L548,192 L572,192" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#mb)"/>
+<line x1="788" y1="185" x2="836" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#mb)"/>
+<line x1="1052" y1="185" x2="1100" y2="185" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#mb)"/>
+
+<text x="56" y="266" font-size="11" fill="#475569">This corrected an earlier draft: they are not two separate pipelines but two entries into the same one. The price of choosing Gluon is paid in the frontend only, not the backend [GL 4.2].</text>
+
+<!-- ============ Panel B ============ -->
+<rect x="36" y="290" width="716" height="676" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="56" y="316" font-size="15" font-weight="700" fill="#0f172a">B · Eight layers [GL 2.2] and the ninth, L4.5</text>
+<text x="56" y="334" font-size="10.5" fill="#475569">Fill colours · grey: unchanged · amber: changed · red: does not exist on GPU · green: got simpler</text>
+
+<rect x="60" y="346" width="292" height="24" rx="4" fill="#e2e8f0"/>
+<text x="70" y="363" font-size="11" font-weight="700" fill="#334155">Layer · main decision</text>
+<rect x="360" y="346" width="372" height="24" rx="4" fill="#e2e8f0"/>
+<text x="370" y="363" font-size="11" font-weight="700" fill="#334155">What changes on Jalapeño</text>
+
+<!-- L0 -->
+<rect x="60" y="378" width="292" height="52" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="72" y="398" font-size="12.5" font-weight="700" fill="#0f172a">L0 Model</text>
+<text x="72" y="416" font-size="10.5" fill="#475569">block structure / heads / hidden</text>
+<rect x="360" y="378" width="372" height="52" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="372" y="398" font-size="11.5" fill="#334155">no change</text>
+<text x="372" y="416" font-size="10.5" fill="#64748b">but model shape and hardware are co-designed (Ch. 5)</text>
+
+<!-- L1 -->
+<rect x="60" y="438" width="292" height="42" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="72" y="456" font-size="12.5" font-weight="700" fill="#0f172a">L1 Graph</text>
+<text x="72" y="472" font-size="10.5" fill="#475569">capture / functionalize / decompose</text>
+<rect x="360" y="438" width="372" height="42" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="372" y="464" font-size="11.5" fill="#334155">no change</text>
+
+<!-- L2 -->
+<rect x="60" y="488" width="292" height="52" rx="6" fill="#fefce8" stroke="#b45309" stroke-width="1.6"/>
+<text x="72" y="508" font-size="12.5" font-weight="700" fill="#78350f">L2 Fusion</text>
+<text x="72" y="526" font-size="10.5" fill="#92400e">whether to fuse / how big</text>
+<rect x="360" y="488" width="372" height="52" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+<text x="372" y="508" font-size="11.5" font-weight="700" fill="#78350f">changed</text>
+<text x="372" y="526" font-size="10.5" fill="#92400e">goal is not fewer launches but one gigakernel per decode loop</text>
+
+<!-- L3 -->
+<rect x="60" y="548" width="292" height="42" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="72" y="566" font-size="12.5" font-weight="700" fill="#0f172a">L3 Algorithmic tile</text>
+<text x="72" y="582" font-size="10.5" fill="#475569">BLOCK_M / BLOCK_N / online softmax</text>
+<rect x="360" y="548" width="372" height="42" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="372" y="566" font-size="11.5" fill="#334155">no structural change, but the optimum differs</text>
+<text x="372" y="582" font-size="10.5" fill="#64748b">the ~8h step on the 40-hour curve</text>
+
+<!-- L4 -->
+<rect x="60" y="598" width="292" height="52" rx="6" fill="#fefce8" stroke="#b45309" stroke-width="1.6"/>
+<text x="72" y="618" font-size="12.5" font-weight="700" fill="#78350f">L4 Distributed layout</text>
+<text x="72" y="636" font-size="10.5" fill="#92400e">Reg × Thr × Wrp × Blk → tensor dims</text>
+<rect x="360" y="598" width="372" height="52" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+<text x="372" y="618" font-size="11.5" font-weight="700" fill="#78350f">changed: the last two input labels have no counterpart</text>
+<text x="372" y="636" font-size="10.5" fill="#92400e">no warp, no CTA cluster; replaced by a Slice label (7.13)</text>
+
+<!-- L4.5 -->
+<rect x="60" y="658" width="672" height="60" rx="7" fill="#fef2f2" stroke="#b91c1c" stroke-width="2.6"/>
+<text x="72" y="682" font-size="13.5" font-weight="700" fill="#7f1d1d">L4.5 Physical placement · this layer does not exist on GPU</text>
+<text x="72" y="702" font-size="10.5" fill="#991b1b">which tile lives on which slice → this article's P2, the Placement [HC p29] ranks first of the three AI searches</text>
+
+<!-- L5 -->
+<rect x="60" y="726" width="292" height="52" rx="6" fill="#fefce8" stroke="#b45309" stroke-width="1.6"/>
+<text x="72" y="746" font-size="12.5" font-weight="700" fill="#78350f">L5 Memory + pipeline</text>
+<text x="72" y="764" font-size="10.5" fill="#92400e">vectorize / swizzle / barrier / pipeline</text>
+<rect x="360" y="726" width="372" height="52" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+<text x="372" y="746" font-size="11.5" font-weight="700" fill="#78350f">changed</text>
+<text x="372" y="764" font-size="10.5" fill="#92400e">no sw SRAM; barrier → semaphore; buffers → prefetch dist (7.14)</text>
+
+<!-- L6 -->
+<rect x="60" y="786" width="292" height="52" rx="6" fill="#fefce8" stroke="#b45309" stroke-width="1.6"/>
+<text x="72" y="806" font-size="12.5" font-weight="700" fill="#78350f">L6 Instructions</text>
+<text x="72" y="824" font-size="10.5" fill="#92400e">MMA / shuffle / ld-st / TMA</text>
+<rect x="360" y="786" width="372" height="52" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.2"/>
+<text x="372" y="806" font-size="11.5" font-weight="700" fill="#78350f">changed</text>
+<text x="372" y="824" font-size="10.5" fill="#92400e">new ISA, plus one extra dimension: "which network" (P3)</text>
+
+<!-- L7 -->
+<rect x="60" y="846" width="292" height="52" rx="6" fill="#ecfdf5" stroke="#047857" stroke-width="1.6"/>
+<text x="72" y="866" font-size="12.5" font-weight="700" fill="#065f46">L7 Execution</text>
+<text x="72" y="884" font-size="10.5" fill="#047857">CTA / warpgroup / scoreboard</text>
+<rect x="360" y="846" width="372" height="52" rx="6" fill="#f0fdf4" stroke="#059669" stroke-width="1.2"/>
+<text x="372" y="866" font-size="11.5" font-weight="700" fill="#065f46">half a layer gone: the only one that got simpler</text>
+<text x="372" y="884" font-size="10.5" fill="#047857">grid = core count, no hw scheduler, just launch a resident loop</text>
+
+<text x="56" y="932" font-size="11" fill="#475569">Changes sit in L4 – L6 — exactly the three layers Gluon exposes over Triton. Hence Gluon, not Triton [GL 2.2 / 3.3].</text>
+<text x="56" y="952" font-size="11" font-weight="700" fill="#b91c1c">Runtime adaptation (L7) → compile-time placement search (L4.5): complexity did not vanish, it just moved.</text>
+
+<!-- ============ Panel C ============ -->
+<rect x="768" y="290" width="556" height="676" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="788" y="316" font-size="15" font-weight="700" fill="#0f172a">C · Why L4.5 cannot be folded into L4 [Speculation]</text>
+
+<text x="788" y="348" font-size="12" font-weight="700" fill="#334155">Reason 1 · the conversion cost function has a cliff</text>
+
+<line x1="812" y1="376" x2="812" y2="536" stroke="#475569" stroke-width="1.4"/>
+<line x1="812" y1="536" x2="1296" y2="536" stroke="#475569" stroke-width="1.4"/>
+<text x="806" y="370" font-size="10" text-anchor="end" fill="#475569">cost</text>
+<text x="1296" y="554" font-size="10" text-anchor="end" fill="#475569">physical distance of data</text>
+
+<polyline points="822,526 962,526 962,452 1102,452 1102,398 1286,398" fill="none" stroke="#1d4ed8" stroke-width="2.4"/>
+<line x1="962" y1="526" x2="962" y2="452" stroke="#b91c1c" stroke-width="3.4"/>
+
+<circle cx="890" cy="526" r="4" fill="#047857"/>
+<g transform="translate(879.87,514.0) scale(0.9542)" fill="#065f46" data-plain="≈ 0"><defs>
+<path id='55cf10aa3d-g1-48' d='M6.180822-3.813699C6.180822-4.961395 6.180822-7.84259 3.359402-7.84259C.526027-7.84259 .526027-4.97335 .526027-3.813699C.526027-2.666002 .526027 .143462 3.347447 .143462S6.180822-2.630137 6.180822-3.813699ZM3.359402-.251059C2.976837-.251059 2.689913-.406476 2.450809-.657534C2.15193-.956413 1.960648-1.147696 1.960648-3.957161C1.960648-4.794022 1.960648-5.559153 2.056289-6.180822C2.223661-7.364384 3.084433-7.44807 3.347447-7.44807C3.730012-7.44807 4.471233-7.268742 4.638605-6.264508C4.746202-5.654795 4.746202-4.686426 4.746202-3.957161C4.746202-1.135741 4.566874-.968369 4.208219-.609714C3.969116-.37061 3.646326-.251059 3.359402-.251059Z'/>
+<path id='55cf10aa3d-g0-25' d='M5.164633-4.507098C6.06127-3.993026 6.75467-3.598506 7.615442-3.598506C8.942466-3.598506 9.910834-4.495143 9.910834-5.726526C9.910834-6.049315 9.791283-6.264508 9.659776-6.264508C9.444583-6.264508 9.408717-5.917808 9.396762-5.69066C9.360897-5.272229 8.679452-4.614695 7.615442-4.614695C6.838356-4.614695 6.109091-5.021171 5.511333-5.355915C4.614695-5.869988 3.921295-6.264508 3.060523-6.264508C1.733499-6.264508 .765131-5.36787 .765131-4.136488C.765131-3.88543 .848817-3.598506 1.028144-3.598506C1.147696-3.598506 1.255293-3.765878 1.279203-4.064757C1.338979-4.829888 2.295392-5.248319 3.060523-5.248319C3.837609-5.248319 4.566874-4.841843 5.164633-4.507098ZM5.511333-2.163885C4.614695-2.677958 3.921295-3.072478 3.060523-3.072478C1.733499-3.072478 .765131-2.175841 .765131-.944458C.765131-.6934 .848817-.406476 1.028144-.406476C1.147696-.406476 1.255293-.573848 1.279203-.872727C1.338979-1.637858 2.295392-2.056289 3.060523-2.056289C3.837609-2.056289 4.566874-1.649813 5.164633-1.315068C6.06127-.800996 6.75467-.406476 7.615442-.406476C8.942466-.406476 9.910834-1.303113 9.910834-2.534496C9.910834-2.797509 9.815193-3.072478 9.647821-3.072478C9.444583-3.072478 9.408717-2.701868 9.396762-2.49863C9.360897-2.080199 8.679452-1.422665 7.615442-1.422665C6.838356-1.422665 6.109091-1.829141 5.511333-2.163885Z'/>
+</defs>
+<g id='55cf10aa3d-page1'>
+<use x='0' y='0' xlink:href='#55cf10aa3d-g0-25'/>
+<use x='14.512169' y='0' xlink:href='#55cf10aa3d-g1-48'/>
+</g></g>
+<text x="890" y="562" font-size="10.5" text-anchor="middle" fill="#334155">within slice</text>
+<text x="890" y="576" font-size="10" text-anchor="middle" fill="#64748b">SSA renumber</text>
+
+<circle cx="1032" cy="452" r="4" fill="#b45309"/>
+<text x="1032" y="440" font-size="10.5" text-anchor="middle" font-weight="700" fill="#78350f">240 GB/s</text>
+<text x="1032" y="562" font-size="10.5" text-anchor="middle" fill="#334155">cross-slice · collective net</text>
+
+<circle cx="1194" cy="398" r="4" fill="#b91c1c"/>
+<text x="1194" y="386" font-size="10.5" text-anchor="middle" font-weight="700" fill="#7f1d1d">7 – 18 GB/s</text>
+<text x="1194" y="562" font-size="10.5" text-anchor="middle" fill="#334155">cross-slice · general NoC</text>
+
+<text x="972" y="500" font-size="11" font-weight="700" fill="#b91c1c">cliff</text>
+<text x="972" y="516" font-size="10" fill="#b91c1c">zero to finite, discontinuous</text>
+
+<rect x="788" y="592" width="516" height="72" rx="7" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.6"/>
+<text x="802" y="614" font-size="11.5" font-weight="700" fill="#7f1d1d">All four L4 input labels live inside one CTA, so conversion between any two</text>
+<text x="802" y="632" font-size="11.5" font-weight="700" fill="#7f1d1d">layouts is bounded and continuous — worst case one trip via shared memory.</text>
+<text x="802" y="652" font-size="11" fill="#991b1b">A cost function with a cliff does not fit a "minimize conversion" analytic problem.</text>
+
+<text x="788" y="700" font-size="12" font-weight="700" fill="#334155">Reason 2 · every L5 decision presumes placement is already fixed</text>
+
+<rect x="788" y="716" width="164" height="58" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="870" y="738" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">what swizzle to use</text>
+<text x="870" y="756" text-anchor="middle" font-size="10" fill="#1e40af">depends where data sits</text>
+
+<rect x="964" y="716" width="164" height="58" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="1046" y="738" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">how many pipe stages</text>
+<text x="1046" y="756" text-anchor="middle" font-size="10" fill="#1e40af">depends how far to move it</text>
+
+<rect x="1140" y="716" width="164" height="58" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.4"/>
+<text x="1222" y="738" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">prefetch lead time</text>
+<text x="1222" y="756" text-anchor="middle" font-size="10" fill="#1e40af">depends on memory latency</text>
+
+<line x1="1046" y1="782" x2="1046" y2="808" stroke="#475569" stroke-width="1.6" marker-end="url(#ms)"/>
+<text x="1060" y="800" font-size="10.5" fill="#475569">all three need L4.5 already settled</text>
+
+<rect x="788" y="816" width="516" height="112" rx="7" fill="#fffbeb" stroke="#b45309" stroke-width="2.2"/>
+<text x="802" y="840" font-size="12.5" font-weight="700" fill="#78350f">Together the two pin down exactly what L4.5 is</text>
+<text x="802" y="864" font-size="11.5" fill="#92400e">It sits between a solvable layer (L4) and one that depends on it (L5),</text>
+<text x="802" y="884" font-size="11.5" font-weight="700" fill="#78350f">yet is the only layer with no analytic solution that cannot be deferred.</text>
+<text x="802" y="908" font-size="11" fill="#92400e">→ That is where P2 sits, and why the official deck ranks Placement first of the three.</text>
+
+<text x="788" y="952" font-size="11" fill="#475569">The two bandwidth figures at the cliff come from §3.10.4's estimate, not official numbers.</text>
+</svg>

@@ -1,0 +1,575 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="1409" viewBox="0 0 1360 1409" font-family="'Helvetica Neue',Helvetica,Arial,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif">
+  <rect width="1360" height="1409" fill="#ffffff"/>
+  <text x="28.0" y="40.0" font-size="19.5" fill="#212529" font-weight="700">Pressure matrix of the four inference phases on chip resources</text>
+  <text x="28.0" y="62.0" font-size="12.0" fill="#868e96">9 phase and algorithm subtypes × 5 resource dimensions. Filled blocks give the pressure level and frames mark limiters. A rating is relative pressure on chip design and phase performance, not an absolute traffic figure</text>
+  <rect x="240.0" y="84.0" width="218.0" height="26.0" rx="4.0" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.2"/>
+  <text x="349.0" y="101.5" font-size="12.5" fill="#3b5bdb" text-anchor="middle" font-weight="700">Compute</text>
+  <rect x="458.0" y="84.0" width="436.0" height="26.0" rx="4.0" fill="#e3fafc" stroke="#0c8599" stroke-width="1.2"/>
+  <text x="676.0" y="101.5" font-size="12.5" fill="#0c8599" text-anchor="middle" font-weight="700">Memory</text>
+  <rect x="894.0" y="84.0" width="436.0" height="26.0" rx="4.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.2"/>
+  <text x="1112.0" y="101.5" font-size="12.5" fill="#7048e8" text-anchor="middle" font-weight="700">Communication</text>
+  <rect x="28.0" y="84.0" width="208.0" height="26.0" rx="4.0" fill="#eceef0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="132.0" y="101.5" font-size="11.5" fill="#495057" text-anchor="middle" font-weight="700">Phase and algorithm subtype</text>
+  <line x1="28.0" y1="110.0" x2="1330.0" y2="110.0" stroke="#adb5bd" stroke-width="1.2"/>
+  <text x="250.0" y="129.0" font-size="11.5" fill="#3b5bdb" font-weight="700">Matrix compute</text>
+  <line x1="458.0" y1="110.0" x2="458.0" y2="946.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="468.0" y="129.0" font-size="11.5" fill="#0c8599" font-weight="700">HBM weight BW</text>
+  <line x1="676.0" y1="110.0" x2="676.0" y2="946.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="686.0" y="129.0" font-size="11.5" fill="#0c8599" font-weight="700">HBM KVCache / target-feature BW</text>
+  <line x1="894.0" y1="110.0" x2="894.0" y2="946.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="904.0" y="129.0" font-size="11.5" fill="#7048e8" font-weight="700">Network BW</text>
+  <line x1="1112.0" y1="110.0" x2="1112.0" y2="946.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="1122.0" y="129.0" font-size="11.5" fill="#7048e8" font-weight="700">Network sync latency</text>
+  <line x1="240.0" y1="110.0" x2="240.0" y2="946.0" stroke="#adb5bd" stroke-width="1.2"/>
+  <line x1="28.0" y1="154.0" x2="1330.0" y2="154.0" stroke="#adb5bd" stroke-width="1.2"/>
+  <rect x="28.0" y="156.0" width="24.0" height="84.0" rx="5.0" fill="#f8f9fa" stroke="#1971c2" stroke-width="1.4"/>
+  <text x="40.0" y="198.0" font-size="12.0" fill="#1971c2" text-anchor="middle" font-weight="700" transform="rotate(-90 40.0 198.0)">Prefill</text>
+  <rect x="28.0" y="244.0" width="24.0" height="84.0" rx="5.0" fill="#f8f9fa" stroke="#e8590c" stroke-width="1.4"/>
+  <text x="40.0" y="286.0" font-size="12.0" fill="#e8590c" text-anchor="middle" font-weight="700" transform="rotate(-90 40.0 286.0)">Decode</text>
+  <rect x="28.0" y="332.0" width="24.0" height="348.0" rx="5.0" fill="#f8f9fa" stroke="#2f9e44" stroke-width="1.4"/>
+  <text x="40.0" y="506.0" font-size="12.0" fill="#2f9e44" text-anchor="middle" font-weight="700" transform="rotate(-90 40.0 506.0)">Draft</text>
+  <rect x="28.0" y="684.0" width="24.0" height="260.0" rx="5.0" fill="#f8f9fa" stroke="#9c36b5" stroke-width="1.4"/>
+  <text x="40.0" y="814.0" font-size="12.0" fill="#9c36b5" text-anchor="middle" font-weight="700" transform="rotate(-90 40.0 814.0)">Verify</text>
+  <text x="66.0" y="176.0" font-size="12.0" fill="#212529" font-weight="700">Prefill</text>
+  <text x="66.0" y="194.5" font-size="10.0" fill="#868e96">whole prompt in one pass</text>
+  <rect x="252.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="313.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="334.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <text x="358.5" y="178.0" font-size="11.0" fill="#3b5bdb" font-weight="700">5/5</text>
+  <rect x="252.0" y="185.0" width="43.5" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="273.7" y="197.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter</text>
+  <text x="252.0" y="216.0" font-size="10.5" fill="#495057"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">M</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">=</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.68">BL</tspan><tspan> large GEMM, plus </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">O</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">(</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">L</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-size="7.56" dy="-3.57">2</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dy="3.57">d</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">)</tspan></text>
+  <text x="252.0" y="230.0" font-size="10.5" fill="#495057">attention at long context</text>
+  <rect x="470.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="531.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="552.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="576.5" y="178.0" font-size="11.0" fill="#0c8599" font-weight="700">2/5</text>
+  <text x="470.0" y="198.0" font-size="10.5" fill="#495057"><tspan>weights amortized over </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">BL</tspan><tspan> tokens; short</tspan></text>
+  <text x="470.0" y="212.0" font-size="10.5" fill="#495057">prompts raise it</text>
+  <rect x="688.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="749.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="770.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="794.5" y="178.0" font-size="11.0" fill="#0c8599" font-weight="700">2/5</text>
+  <text x="688.0" y="198.0" font-size="10.5" fill="#495057">mostly new-KV writes from a cold cache;</text>
+  <text x="688.0" y="212.0" font-size="10.5" fill="#495057">prefix hits add reads</text>
+  <rect x="906.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="967.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="988.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1012.5" y="178.0" font-size="11.0" fill="#7048e8" font-weight="700">4/5</text>
+  <text x="906.0" y="198.0" font-size="10.5" fill="#495057"><tspan>TP </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">∝</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.68">BLd</tspan><tspan>, EP </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">∝</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.68">BLrd</tspan><tspan>, and CP also</tspan></text>
+  <text x="906.0" y="212.0" font-size="10.5" fill="#495057">moves KV blocks</text>
+  <rect x="1124.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1185.5" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1206.0" y="167.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1230.5" y="178.0" font-size="11.0" fill="#7048e8" font-weight="700">2/5</text>
+  <text x="1124.0" y="198.0" font-size="10.5" fill="#495057">many collectives, but large messages</text>
+  <text x="1124.0" y="212.0" font-size="10.5" fill="#495057">amortize startup</text>
+  <line x1="28.0" y1="242.0" x2="1330.0" y2="242.0" stroke="#adb5bd" stroke-width="1.2"/>
+  <text x="66.0" y="264.0" font-size="12.0" fill="#212529" font-weight="700">Decode</text>
+  <text x="66.0" y="282.5" font-size="10.0" fill="#868e96">one token per step</text>
+  <rect x="252.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="313.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="334.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="358.5" y="266.0" font-size="11.0" fill="#3b5bdb" font-weight="700">2/5</text>
+  <text x="252.0" y="286.0" font-size="10.5" fill="#495057"><tspan>low absolute FLOPs; GEMV and small</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">-</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">M</tspan></text>
+  <text x="252.0" y="300.0" font-size="10.5" fill="#495057">efficiency is what matters</text>
+  <rect x="470.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="531.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="552.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <text x="576.5" y="266.0" font-size="11.0" fill="#0c8599" font-weight="700">5/5</text>
+  <rect x="470.0" y="273.0" width="43.5" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="491.7" y="285.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter</text>
+  <text x="470.0" y="304.0" font-size="10.5" fill="#495057">every token scans the active weights;</text>
+  <text x="470.0" y="318.0" font-size="10.5" fill="#495057">MoE reuse is minimal</text>
+  <rect x="688.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="749.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="770.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="794.5" y="266.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <rect x="688.0" y="273.0" width="114.0" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="745.0" y="285.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter at long context</text>
+  <text x="688.0" y="304.0" font-size="10.5" fill="#495057">reads the whole history KV per step,</text>
+  <text x="688.0" y="318.0" font-size="10.5" fill="#495057"><tspan>traffic </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">∝</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.68">BSρd</tspan></text>
+  <rect x="906.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="967.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="988.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1012.5" y="266.0" font-size="11.0" fill="#7048e8" font-weight="700">2/5</text>
+  <text x="906.0" y="286.0" font-size="10.5" fill="#495057">small messages; higher EP and CP</text>
+  <text x="906.0" y="300.0" font-size="10.5" fill="#495057">degree raises it</text>
+  <rect x="1124.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1185.5" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1206.0" y="255.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <text x="1230.5" y="266.0" font-size="11.0" fill="#7048e8" font-weight="700">5/5</text>
+  <rect x="1124.0" y="273.0" width="43.5" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="1145.7" y="285.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter</text>
+  <text x="1124.0" y="304.0" font-size="10.5" fill="#495057"><tspan>small per-layer collectives, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">N</tspan><tspan> syncs</tspan></text>
+  <text x="1124.0" y="318.0" font-size="10.5" fill="#495057">repeated per token</text>
+  <line x1="28.0" y1="330.0" x2="1330.0" y2="330.0" stroke="#adb5bd" stroke-width="1.2"/>
+  <text x="66.0" y="352.0" font-size="12.0" fill="#212529" font-weight="700">Draft: autoregressive /</text>
+  <text x="66.0" y="367.5" font-size="12.0" fill="#212529" font-weight="700">EAGLE</text>
+  <text x="66.0" y="386.0" font-size="10.0" fill="#868e96"><tspan>up to </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan><tspan> full drafting steps</tspan></text>
+  <rect x="252.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="313.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="334.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="358.5" y="354.0" font-size="11.0" fill="#3b5bdb" font-weight="700">2/5</text>
+  <text x="252.0" y="374.0" font-size="10.5" fill="#495057"><tspan>small-model GEMV or small</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">-</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">M</tspan><tspan> GEMM;</tspan></text>
+  <text x="252.0" y="388.0" font-size="10.5" fill="#495057">low-batch efficiency matters</text>
+  <rect x="470.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="531.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="552.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="576.5" y="354.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <rect x="470.0" y="361.0" width="43.5" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="491.7" y="373.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter</text>
+  <text x="470.0" y="392.0" font-size="10.5" fill="#495057"><tspan>weights re-read up to </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan><tspan> times when not</tspan></text>
+  <text x="470.0" y="406.0" font-size="10.5" fill="#495057">resident</text>
+  <rect x="688.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="749.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="770.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="794.5" y="354.0" font-size="11.0" fill="#0c8599" font-weight="700">3/5</text>
+  <text x="688.0" y="374.0" font-size="10.5" fill="#495057"><tspan>draft KV reads </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">∝</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.68">γS</tspan><tspan>, rising to 4/5 at long</tspan></text>
+  <text x="688.0" y="388.0" font-size="10.5" fill="#495057">context</text>
+  <rect x="906.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="967.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="988.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1012.5" y="354.0" font-size="11.0" fill="#7048e8" font-weight="700">2/5</text>
+  <text x="906.0" y="374.0" font-size="10.5" fill="#495057">small when co-located; cross-node</text>
+  <text x="906.0" y="388.0" font-size="10.5" fill="#495057">TP/EP raises it</text>
+  <rect x="1124.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1185.5" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1206.0" y="343.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <text x="1230.5" y="354.0" font-size="11.0" fill="#7048e8" font-weight="700">5/5</text>
+  <rect x="1124.0" y="361.0" width="43.5" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="1145.7" y="373.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter</text>
+  <text x="1124.0" y="392.0" font-size="10.5" fill="#495057"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan><tspan> full backbone passes and sampling</tspan></text>
+  <text x="1124.0" y="406.0" font-size="10.5" fill="#495057">form a strict serial path</text>
+  <line x1="28.0" y1="418.0" x2="1330.0" y2="418.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="66.0" y="440.0" font-size="12.0" fill="#212529" font-weight="700">Draft: DFlash block-parallel</text>
+  <text x="66.0" y="458.5" font-size="10.0" fill="#868e96">one parallel backbone pass</text>
+  <rect x="252.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="313.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="334.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="358.5" y="442.0" font-size="11.0" fill="#3b5bdb" font-weight="700">4/5</text>
+  <rect x="252.0" y="449.0" width="84.1" height="17.0" rx="4.0" fill="#ffffff" stroke="#f08c00" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="294.0" y="461.5" font-size="9.5" fill="#f08c00" text-anchor="middle" font-weight="700">possible limiter</text>
+  <text x="252.0" y="480.0" font-size="10.5" fill="#495057"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">M</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">=</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.68">Bγ</tspan><tspan> small</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">-</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">M</tspan><tspan> GEMM, block attention,</tspan></text>
+  <text x="252.0" y="494.0" font-size="10.5" fill="#495057">shared LM head</text>
+  <rect x="470.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="531.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="552.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="576.5" y="442.0" font-size="11.0" fill="#0c8599" font-weight="700">3/5</text>
+  <text x="470.0" y="462.0" font-size="10.5" fill="#495057"><tspan>backbone read once for </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Bγ</tspan><tspan> tokens; small</tspan></text>
+  <text x="470.0" y="476.0" font-size="10.5" fill="#495057"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Bγ</tspan><tspan> still reaches 4/5</tspan></text>
+  <rect x="688.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="749.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="770.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="794.5" y="442.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <rect x="688.0" y="449.0" width="84.1" height="17.0" rx="4.0" fill="#ffffff" stroke="#f08c00" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="730.0" y="461.5" font-size="9.5" fill="#f08c00" text-anchor="middle" font-weight="700">possible limiter</text>
+  <text x="688.0" y="480.0" font-size="10.5" fill="#495057">multi-layer target features, KV injection,</text>
+  <text x="688.0" y="494.0" font-size="10.5" fill="#495057">long draft cache</text>
+  <rect x="906.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="967.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="988.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1012.5" y="442.0" font-size="11.0" fill="#7048e8" font-weight="700">3/5</text>
+  <text x="906.0" y="462.0" font-size="10.5" fill="#495057">one larger draft collective; split</text>
+  <text x="906.0" y="476.0" font-size="10.5" fill="#495057">placement ships fused features</text>
+  <rect x="1124.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1185.5" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1206.0" y="431.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1230.5" y="442.0" font-size="11.0" fill="#7048e8" font-weight="700">2/5</text>
+  <text x="1124.0" y="462.0" font-size="10.5" fill="#495057"><tspan>no </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan><tspan> full syncs; block sampling still</tspan></text>
+  <text x="1124.0" y="476.0" font-size="10.5" fill="#495057">leaves one boundary</text>
+  <line x1="28.0" y1="506.0" x2="1330.0" y2="506.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="66.0" y="528.0" font-size="12.0" fill="#212529" font-weight="700">Draft: DSpark</text>
+  <text x="66.0" y="543.5" font-size="12.0" fill="#212529" font-weight="700">semi-autoregressive</text>
+  <text x="66.0" y="562.0" font-size="10.0" fill="#868e96">one backbone + light serial heads</text>
+  <rect x="252.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="313.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="334.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="358.5" y="530.0" font-size="11.0" fill="#3b5bdb" font-weight="700">4/5</text>
+  <text x="252.0" y="550.0" font-size="10.5" fill="#495057"><tspan>parallel backbone plus </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan></text>
+  <text x="252.0" y="564.0" font-size="10.5" fill="#495057">low-rank-to-vocab bias projections</text>
+  <rect x="470.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="531.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="552.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="576.5" y="530.0" font-size="11.0" fill="#0c8599" font-weight="700">3/5</text>
+  <text x="470.0" y="550.0" font-size="10.5" fill="#495057">backbone read once; Markov/RNN head</text>
+  <text x="470.0" y="564.0" font-size="10.5" fill="#495057">weights should stay resident</text>
+  <rect x="688.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="749.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="770.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="794.5" y="530.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <rect x="688.0" y="537.0" width="84.1" height="17.0" rx="4.0" fill="#ffffff" stroke="#f08c00" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="730.0" y="549.5" font-size="9.5" fill="#f08c00" text-anchor="middle" font-weight="700">possible limiter</text>
+  <text x="688.0" y="568.0" font-size="10.5" fill="#495057">target features and KV injection as</text>
+  <text x="688.0" y="582.0" font-size="10.5" fill="#495057">DFlash, plus confidence state</text>
+  <rect x="906.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="967.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="988.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1012.5" y="530.0" font-size="11.0" fill="#7048e8" font-weight="700">3/5</text>
+  <text x="906.0" y="550.0" font-size="10.5" fill="#495057">the parallel backbone sends large</text>
+  <text x="906.0" y="564.0" font-size="10.5" fill="#495057">messages; keep heads local</text>
+  <rect x="1124.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1185.5" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1206.0" y="519.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1230.5" y="530.0" font-size="11.0" fill="#7048e8" font-weight="700">3/5</text>
+  <text x="1124.0" y="550.0" font-size="10.5" fill="#495057"><tspan>only </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan><tspan> light heads and sampling remain,</tspan></text>
+  <text x="1124.0" y="564.0" font-size="10.5" fill="#495057">not full backbones</text>
+  <line x1="28.0" y1="594.0" x2="1330.0" y2="594.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="66.0" y="616.0" font-size="12.0" fill="#212529" font-weight="700">Draft: tree / DDTree /</text>
+  <text x="66.0" y="631.5" font-size="12.0" fill="#212529" font-weight="700">JetSpec</text>
+  <text x="66.0" y="650.0" font-size="10.0" fill="#868e96"><tspan>depth </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan><tspan>, node budget </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">n</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">u</tspan></text>
+  <rect x="252.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="313.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="334.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="358.5" y="618.0" font-size="11.0" fill="#3b5bdb" font-weight="700">3/5</text>
+  <text x="252.0" y="638.0" font-size="10.5" fill="#495057">top-K, tree building, structured attention,</text>
+  <text x="252.0" y="652.0" font-size="10.5" fill="#495057">per-node logits</text>
+  <rect x="470.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="531.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="552.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="576.5" y="618.0" font-size="11.0" fill="#0c8599" font-weight="700">3/5</text>
+  <text x="470.0" y="638.0" font-size="10.5" fill="#495057">depends on the base draft model; the</text>
+  <text x="470.0" y="652.0" font-size="10.5" fill="#495057">output head may dominate</text>
+  <rect x="688.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="749.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="770.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="794.5" y="618.0" font-size="11.0" fill="#0c8599" font-weight="700">3/5</text>
+  <text x="688.0" y="638.0" font-size="10.5" fill="#495057">tree metadata and draft cache; target</text>
+  <text x="688.0" y="652.0" font-size="10.5" fill="#495057">scratch counts under verify</text>
+  <rect x="906.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="967.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="988.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1012.5" y="618.0" font-size="11.0" fill="#7048e8" font-weight="700">3/5</text>
+  <text x="906.0" y="638.0" font-size="10.5" fill="#495057">depends on the base draft model and</text>
+  <text x="906.0" y="652.0" font-size="10.5" fill="#495057">the node budget</text>
+  <rect x="1124.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1185.5" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1206.0" y="607.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1230.5" y="618.0" font-size="11.0" fill="#7048e8" font-weight="700">3/5</text>
+  <rect x="1124.0" y="625.0" width="113.9" height="17.0" rx="4.0" fill="#ffffff" stroke="#ae3ec9" stroke-width="1.3" stroke-dasharray="2 3"/>
+  <text x="1180.9" y="637.5" font-size="9.5" fill="#ae3ec9" text-anchor="middle" font-weight="700">control-path sensitive</text>
+  <text x="1124.0" y="656.0" font-size="10.5" fill="#495057">CPU heaps, mask compilation or</text>
+  <text x="1124.0" y="670.0" font-size="10.5" fill="#495057">GPU-CPU trips add barriers</text>
+  <line x1="28.0" y1="682.0" x2="1330.0" y2="682.0" stroke="#adb5bd" stroke-width="1.2"/>
+  <text x="66.0" y="704.0" font-size="12.0" fill="#212529" font-weight="700">Verify: fixed-length linear</text>
+  <text x="66.0" y="719.5" font-size="12.0" fill="#212529" font-weight="700">prefix</text>
+  <text x="66.0" y="738.0" font-size="10.0" fill="#868e96"><tspan>token budget </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">V</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.15" dx="1.60">=</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.60">B</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">(1+</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">ℓ</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">)</tspan></text>
+  <rect x="252.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="313.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="334.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="358.5" y="706.0" font-size="11.0" fill="#3b5bdb" font-weight="700">4/5</text>
+  <text x="252.0" y="726.0" font-size="10.5" fill="#495057"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">M</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">=</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.68">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan><tspan dy="-2.26"> target GEMM; low acceptance</tspan></text>
+  <text x="252.0" y="740.0" font-size="10.5" fill="#495057">wastes compute</text>
+  <rect x="470.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="531.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="552.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="576.5" y="706.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <rect x="470.0" y="713.0" width="66.7" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="503.3" y="725.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">MoE limiter</text>
+  <text x="470.0" y="744.0" font-size="10.5" fill="#495057">dense reuse improves, but distinct</text>
+  <text x="470.0" y="758.0" font-size="10.5" fill="#495057"><tspan>experts grow with </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan></text>
+  <rect x="688.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="749.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="770.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="794.5" y="706.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <text x="688.0" y="726.0" font-size="10.5" fill="#495057"><tspan>long prefixes hurt; needs </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">φ</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">u</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.26" dx="1.68">≈</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">1</tspan></text>
+  <text x="688.0" y="740.0" font-size="10.5" fill="#495057">in-request KV block reuse</text>
+  <rect x="906.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="967.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="988.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1012.5" y="706.0" font-size="11.0" fill="#7048e8" font-weight="700">4/5</text>
+  <rect x="906.0" y="713.0" width="58.6" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="935.3" y="725.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">EP limiter</text>
+  <text x="906.0" y="744.0" font-size="10.5" fill="#495057"><tspan>traffic </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.68">∝</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.68">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dy="-2.26">rd</tspan><tspan>, which can burst the</tspan></text>
+  <text x="906.0" y="758.0" font-size="10.5" fill="#495057">all-to-all</text>
+  <rect x="1124.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1185.5" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1206.0" y="695.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1230.5" y="706.0" font-size="11.0" fill="#7048e8" font-weight="700">3/5</text>
+  <text x="1124.0" y="726.0" font-size="10.5" fill="#495057">only one group of target collectives, yet</text>
+  <text x="1124.0" y="740.0" font-size="10.5" fill="#495057">every layer syncs</text>
+  <line x1="28.0" y1="770.0" x2="1330.0" y2="770.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="66.0" y="792.0" font-size="12.0" fill="#212529" font-weight="700">Verify: tree</text>
+  <text x="66.0" y="810.5" font-size="10.0" fill="#868e96"><tspan>budget </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">V</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.15" dx="1.60">=</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.60">∑</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">u</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dy="-2.15">n</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">u</tspan></text>
+  <rect x="252.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="313.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="334.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <text x="358.5" y="794.0" font-size="11.0" fill="#3b5bdb" font-weight="700">5/5</text>
+  <rect x="252.0" y="801.0" width="114.9" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="309.4" y="813.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter at large budget</text>
+  <text x="252.0" y="832.0" font-size="10.5" fill="#495057">every node runs target projections, MoE</text>
+  <text x="252.0" y="846.0" font-size="10.5" fill="#495057">and the output head</text>
+  <rect x="470.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="531.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="552.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="576.5" y="794.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <text x="470.0" y="814.0" font-size="10.5" fill="#495057">distinct experts track physical nodes, not</text>
+  <text x="470.0" y="828.0" font-size="10.5" fill="#495057">accepted depth</text>
+  <rect x="688.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="749.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="770.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <text x="794.5" y="794.0" font-size="11.0" fill="#0c8599" font-weight="700">5/5</text>
+  <rect x="688.0" y="801.0" width="43.5" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="709.7" y="813.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter</text>
+  <text x="688.0" y="832.0" font-size="10.5" fill="#495057">all nodes write scratch KV; only the</text>
+  <text x="688.0" y="846.0" font-size="10.5" fill="#495057">accepted path survives</text>
+  <rect x="906.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="967.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="988.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <text x="1012.5" y="794.0" font-size="11.0" fill="#7048e8" font-weight="700">5/5</text>
+  <rect x="906.0" y="801.0" width="84.1" height="17.0" rx="4.0" fill="#ffffff" stroke="#f08c00" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="948.0" y="813.5" font-size="9.5" fill="#f08c00" text-anchor="middle" font-weight="700">possible limiter</text>
+  <text x="906.0" y="832.0" font-size="10.5" fill="#495057">TP/EP traffic scales with all nodes</text>
+  <rect x="1124.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1185.5" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1206.0" y="783.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1230.5" y="794.0" font-size="11.0" fill="#7048e8" font-weight="700">3/5</text>
+  <text x="1124.0" y="814.0" font-size="10.5" fill="#495057">one target collective group, plus accept</text>
+  <text x="1124.0" y="828.0" font-size="10.5" fill="#495057">and compaction barriers</text>
+  <line x1="28.0" y1="858.0" x2="1330.0" y2="858.0" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="66.0" y="880.0" font-size="12.0" fill="#212529" font-weight="700">Verify: DSpark</text>
+  <text x="66.0" y="895.5" font-size="12.0" fill="#212529" font-weight="700">confidence-scheduled</text>
+  <text x="66.0" y="914.0" font-size="10.0" fill="#868e96"><tspan>dynamic </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">V</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.15" dx="1.60">=</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.60">∑</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">u</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.15">(1+</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">ℓ</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">u</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.15">)</tspan></text>
+  <rect x="252.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="272.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="293.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="313.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#3b5bdb" stroke="#3b5bdb" stroke-width="1.0"/>
+  <rect x="334.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="358.5" y="882.0" font-size="11.0" fill="#3b5bdb" font-weight="700">4/5</text>
+  <text x="252.0" y="902.0" font-size="10.5" fill="#495057"><tspan>default operating point; shrinking </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">ℓ</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">u</tspan></text>
+  <text x="252.0" y="916.0" font-size="10.5" fill="#495057">under load drops it to 3/5</text>
+  <rect x="470.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="490.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="511.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="531.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="552.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="576.5" y="882.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <text x="470.0" y="902.0" font-size="10.5" fill="#495057">distinct experts and weight traffic follow</text>
+  <text x="470.0" y="916.0" font-size="10.5" fill="#495057"><tspan>the dynamic </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan></text>
+  <rect x="688.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="708.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="729.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="749.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#0c8599" stroke="#0c8599" stroke-width="1.0"/>
+  <rect x="770.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="794.5" y="882.0" font-size="11.0" fill="#0c8599" font-weight="700">4/5</text>
+  <text x="688.0" y="902.0" font-size="10.5" fill="#495057">prefix KV and speculative writes follow</text>
+  <text x="688.0" y="916.0" font-size="10.5" fill="#495057"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan><tspan dy="-2.26">; needs varlen reuse</tspan></text>
+  <rect x="906.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="926.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="947.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="967.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="988.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1012.5" y="882.0" font-size="11.0" fill="#7048e8" font-weight="700">4/5</text>
+  <text x="906.0" y="902.0" font-size="10.5" fill="#495057"><tspan>EP traffic follows </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan><tspan dy="-2.26">; the budget can</tspan></text>
+  <text x="906.0" y="916.0" font-size="10.5" fill="#495057">drop when links saturate</text>
+  <rect x="1124.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1144.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1165.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#7048e8" stroke="#7048e8" stroke-width="1.0"/>
+  <rect x="1185.5" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="1206.0" y="871.0" width="17.0" height="13.0" rx="2.5" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="1230.5" y="882.0" font-size="11.0" fill="#7048e8" font-weight="700">3/5</text>
+  <rect x="1124.0" y="889.0" width="122.7" height="17.0" rx="4.0" fill="#ffffff" stroke="#ae3ec9" stroke-width="1.3" stroke-dasharray="2 3"/>
+  <text x="1185.3" y="901.5" font-size="9.5" fill="#ae3ec9" text-anchor="middle" font-weight="700">schedule-path sensitive</text>
+  <text x="1124.0" y="920.0" font-size="10.5" fill="#495057">async planning hides the cost; sync CPU</text>
+  <text x="1124.0" y="934.0" font-size="10.5" fill="#495057">scheduling is a barrier</text>
+  <line x1="28.0" y1="946.0" x2="1330.0" y2="946.0" stroke="#adb5bd" stroke-width="1.2"/>
+  <rect x="28.0" y="970.0" width="430.0" height="127.0" rx="6.0" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="42.0" y="990.0" font-size="11.5" fill="#212529" font-weight="700">Pressure level: number of filled blocks</text>
+  <rect x="42.0" y="1002.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="57.5" y="1002.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="73.0" y="1002.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="88.5" y="1002.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="104.0" y="1002.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="123.5" y="1011.0" font-size="10.0" fill="#495057" font-weight="700">1/5</text>
+  <text x="151.5" y="1011.0" font-size="10.0" fill="#495057">very low, rarely a design constraint</text>
+  <rect x="42.0" y="1021.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="57.5" y="1021.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="73.0" y="1021.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="88.5" y="1021.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="104.0" y="1021.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="123.5" y="1030.0" font-size="10.0" fill="#495057" font-weight="700">2/5</text>
+  <text x="151.5" y="1030.0" font-size="10.0" fill="#495057">low, worth watching in some configs</text>
+  <rect x="42.0" y="1040.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="57.5" y="1040.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="73.0" y="1040.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="88.5" y="1040.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <rect x="104.0" y="1040.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="123.5" y="1049.0" font-size="10.0" fill="#495057" font-weight="700">3/5</text>
+  <text x="151.5" y="1049.0" font-size="10.0" fill="#495057">medium, can become a secondary bottleneck</text>
+  <rect x="42.0" y="1059.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="57.5" y="1059.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="73.0" y="1059.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="88.5" y="1059.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="104.0" y="1059.0" width="12.0" height="10.0" rx="2.0" fill="#f1f3f5" stroke="#e9ecef" stroke-width="1.0"/>
+  <text x="123.5" y="1068.0" font-size="10.0" fill="#495057" font-weight="700">4/5</text>
+  <text x="151.5" y="1068.0" font-size="10.0" fill="#495057">high, often near the bottleneck</text>
+  <rect x="42.0" y="1078.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="57.5" y="1078.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="73.0" y="1078.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="88.5" y="1078.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <rect x="104.0" y="1078.0" width="12.0" height="10.0" rx="2.0" fill="#495057" stroke="#495057" stroke-width="1.0"/>
+  <text x="123.5" y="1087.0" font-size="10.0" fill="#495057" font-weight="700">5/5</text>
+  <text x="151.5" y="1087.0" font-size="10.0" fill="#495057">very high, usually the limiter or a key design target</text>
+  <rect x="478.0" y="970.0" width="430.0" height="127.0" rx="6.0" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="492.0" y="990.0" font-size="11.5" fill="#212529" font-weight="700">Cell markers</text>
+  <rect x="492.0" y="1002.0" width="43.5" height="17.0" rx="4.0" fill="#ffffff" stroke="#e03131" stroke-width="1.3"/>
+  <text x="513.7" y="1014.5" font-size="9.5" fill="#e03131" text-anchor="middle" font-weight="700">limiter</text>
+  <text x="545.5" y="1014.5" font-size="10.0" fill="#495057">this resource directly caps the phase</text>
+  <rect x="492.0" y="1032.0" width="84.1" height="17.0" rx="4.0" fill="#ffffff" stroke="#f08c00" stroke-width="1.3" stroke-dasharray="5 3"/>
+  <text x="534.0" y="1044.5" font-size="9.5" fill="#f08c00" text-anchor="middle" font-weight="700">possible limiter</text>
+  <text x="586.1" y="1044.5" font-size="10.0" fill="#495057">flips with configuration</text>
+  <rect x="492.0" y="1062.0" width="77.8" height="17.0" rx="4.0" fill="#ffffff" stroke="#ae3ec9" stroke-width="1.3" stroke-dasharray="2 3"/>
+  <text x="530.9" y="1074.5" font-size="9.5" fill="#ae3ec9" text-anchor="middle" font-weight="700">path sensitive</text>
+  <text x="579.8" y="1074.5" font-size="10.0" fill="#495057">barrier is control or scheduling, not the datapath</text>
+  <rect x="928.0" y="970.0" width="402.0" height="127.0" rx="6.0" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="942.0" y="990.0" font-size="11.5" fill="#212529" font-weight="700">Resource groups</text>
+  <rect x="942.0" y="1004.0" width="26.0" height="13.0" rx="3.0" fill="#edf2ff" stroke="#3b5bdb" stroke-width="1.2"/>
+  <text x="976.0" y="1015.0" font-size="10.5" fill="#495057">Compute, 1 dimension</text>
+  <rect x="942.0" y="1034.0" width="26.0" height="13.0" rx="3.0" fill="#e3fafc" stroke="#0c8599" stroke-width="1.2"/>
+  <text x="976.0" y="1045.0" font-size="10.5" fill="#495057">Memory, 2 dimensions</text>
+  <rect x="942.0" y="1064.0" width="26.0" height="13.0" rx="3.0" fill="#f3f0ff" stroke="#7048e8" stroke-width="1.2"/>
+  <text x="976.0" y="1075.0" font-size="10.5" fill="#495057">Communication, 2 dimensions</text>
+  <rect x="28.0" y="1115.0" width="1302.0" height="209.0" rx="6.0" fill="#f8f9fa" stroke="#dee2e6" stroke-width="1.0"/>
+  <text x="42.0" y="1136.0" font-size="11.5" fill="#212529" font-weight="700">Variable legend</text>
+  <rect x="42.0" y="1151.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="68.0" y="1164.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">B</tspan></text>
+  <text x="102.0" y="1159.0" font-size="10.0" fill="#495057">concurrent requests or sequences in the current batch</text>
+  <rect x="42.0" y="1180.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="68.0" y="1193.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">L</tspan></text>
+  <text x="102.0" y="1188.0" font-size="10.0" fill="#495057">input prompt length in the prefill phase</text>
+  <rect x="42.0" y="1209.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="68.0" y="1222.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">S</tspan></text>
+  <text x="102.0" y="1217.0" font-size="10.0" fill="#495057">prefix length already present before this model call</text>
+  <rect x="42.0" y="1238.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="68.0" y="1251.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">N</tspan></text>
+  <text x="102.0" y="1246.0" font-size="10.0" fill="#495057">number of Transformer layers</text>
+  <rect x="42.0" y="1267.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="68.0" y="1280.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">d</tspan></text>
+  <text x="102.0" y="1275.0" font-size="10.0" fill="#495057">model hidden dimension</text>
+  <rect x="42.0" y="1296.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="68.0" y="1309.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">ρ</tspan></text>
+  <text x="102.0" y="1304.0" font-size="10.0" fill="#495057"><tspan>KV-to-query head ratio </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">H</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">kv</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.15">/</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">H</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">q</tspan><tspan dy="-2.15">; single-side K or V width is </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">ρd</tspan><tspan> per token per</tspan></text>
+  <text x="102.0" y="1316.5" font-size="10.0" fill="#495057">layer</text>
+  <rect x="466.7" y="1151.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="492.7" y="1164.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">E</tspan></text>
+  <text x="526.7" y="1159.0" font-size="10.0" fill="#495057">routed experts per MoE layer; with the token count it sets the deduplicated</text>
+  <text x="526.7" y="1171.5" font-size="10.0" fill="#495057">expert count</text>
+  <rect x="466.7" y="1180.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="492.7" y="1193.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">r</tspan></text>
+  <text x="526.7" y="1188.0" font-size="10.0" fill="#495057"><tspan>experts each token is routed to, the MoE top</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">-</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">r</tspan><tspan> parameter</tspan></text>
+  <rect x="466.7" y="1209.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="492.7" y="1222.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan></text>
+  <text x="526.7" y="1217.0" font-size="10.0" fill="#495057">max draft length of one speculative cycle; usually the max depth for tree</text>
+  <text x="526.7" y="1229.5" font-size="10.0" fill="#495057">drafts</text>
+  <rect x="466.7" y="1238.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="492.7" y="1251.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">R</tspan></text>
+  <text x="526.7" y="1246.0" font-size="10.0" fill="#495057">active requests in the current verification batch</text>
+  <rect x="466.7" y="1267.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="492.7" y="1280.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">u</tspan></text>
+  <text x="526.7" y="1275.0" font-size="10.0" fill="#495057"><tspan>request index used in </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">∑</tspan><tspan>; unrelated to the MoE top</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">-</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">r</tspan><tspan> parameter </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">r</tspan></text>
+  <rect x="466.7" y="1296.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="492.7" y="1309.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">ℓ</tspan></text>
+  <text x="526.7" y="1304.0" font-size="10.0" fill="#495057">draft prefix length verified per request in fixed-length linear verify</text>
+  <rect x="891.3" y="1151.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="917.3" y="1164.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">ℓ</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">u</tspan></text>
+  <text x="951.3" y="1159.0" font-size="10.0" fill="#495057"><tspan>draft prefix length actually verified for request </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">u</tspan><tspan>, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">0</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.60">≤</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.60">ℓ</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">u</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.15" dx="1.60">≤</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dx="1.60">γ</tspan></text>
+  <rect x="891.3" y="1180.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="917.3" y="1193.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">n</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">u</tspan></text>
+  <text x="951.3" y="1188.0" font-size="10.0" fill="#495057"><tspan>physical tree nodes to verify for request </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">u</tspan></text>
+  <rect x="891.3" y="1209.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="917.3" y="1222.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan></text>
+  <text x="951.3" y="1217.0" font-size="10.0" fill="#495057">total physical tokens or nodes processed in one target verification</text>
+  <rect x="891.3" y="1238.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="917.3" y="1251.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">M</tspan></text>
+  <text x="951.3" y="1246.0" font-size="10.0" fill="#495057">effective row or token dimension of the current matrix op, not model capacity</text>
+  <rect x="891.3" y="1267.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="917.3" y="1280.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">φ</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">u</tspan></text>
+  <text x="951.3" y="1275.0" font-size="10.0" fill="#495057"><tspan>prefix KV read amplification of request </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">u</tspan><tspan>; </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">φ</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.20" dy="2.15">u</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dy="-2.15" dx="1.60">≈</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" dx="1.60">1</tspan><tspan> means one read per prefix</tspan></text>
+  <text x="951.3" y="1287.5" font-size="10.0" fill="#495057">block</text>
+  <rect x="891.3" y="1296.0" width="52.0" height="18.0" rx="4.0" fill="#ffffff" stroke="#adb5bd" stroke-width="1.0"/>
+  <text x="917.3" y="1309.5" font-size="10.5" fill="#212529" text-anchor="middle" font-weight="700"><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">O</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">(</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">L</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-size="7.56" dy="-3.57">2</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dy="3.57">d</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif">)</tspan></text>
+  <text x="951.3" y="1304.0" font-size="10.0" fill="#495057">order of long-context attention cost, not a standalone variable</text>
+  <text x="28.0" y="1350.0" font-size="10.5" fill="#868e96">Default setting: medium-to-long context, low-to-medium batch, target model on distributed TP/EP, draft and target co-located where possible.</text>
+  <text x="28.0" y="1369.0" font-size="10.5" fill="#868e96"><tspan>Draft and verify are expanded by algorithm subtype but still belong to the four logical inference phases. Ratings shift with </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">B</tspan><tspan>, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">L</tspan><tspan>, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">ρ</tspan><tspan>, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">E</tspan><tspan>, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">r</tspan><tspan>, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γ</tspan><tspan>, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan><tspan dy="-2.26">, precision, the acceptance curve and the parallel strategy.</tspan></text>
+  <text x="28.0" y="1388.0" font-size="10.5" fill="#868e96"><tspan>Composite terms are products of legend variables: </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">BL</tspan><tspan> prefill tokens, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">BLd</tspan><tspan> and </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">BLrd</tspan><tspan> TP and EP traffic, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">BSρd</tspan><tspan> decode KV reads, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Bγ</tspan><tspan> draft positions, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">γS</tspan><tspan> draft KV scan, </tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic">Q</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" font-size="7.56" dy="2.26">V</tspan><tspan font-family="'STIX Two Text','STIXGeneral','Times New Roman',Times,serif" font-style="italic" dy="-2.26">rd</tspan><tspan> verify EP traffic.</tspan></text>
+</svg>

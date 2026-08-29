@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="ui-sans-serif, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+<defs>
+<marker id="m" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="#475569"/></marker>
+<marker id="mg" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="#059669"/></marker>
+<marker id="mo" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto"><path d="M0,0 L7,3.2 L0,6.4 z" fill="#ea580c"/></marker>
+</defs>
+<rect width="1200" height="760" fill="#ffffff"/>
+<text x="600" y="36" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">Core Slice Internals, Reconstructed from Public Descriptions</text>
+<text x="600" y="60" text-anchor="middle" font-size="13" fill="#64748b">Solid = explicitly described by OpenAI / SemiAnalysis  ·  Dashed = inferred from architectural constraints</text>
+
+<!-- outer core slice -->
+<rect x="40" y="82" width="700" height="560" rx="12" fill="#f8fafc" stroke="#059669" stroke-width="2.2"/>
+<text x="60" y="108" font-size="17" font-weight="700" fill="#047857">Core Slice  (× 64)</text>
+<text x="230" y="108" font-size="12" fill="#64748b">In Gluon = one program / persistent thread / "thread block"</text>
+
+<!-- front end -->
+<rect x="62" y="122" width="316" height="92" rx="8" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.6"/>
+<text x="78" y="144" font-size="13.5" font-weight="700" fill="#3730a3">Fetch / Decode / OoO Issue</text>
+<text x="78" y="164" font-size="11.5" fill="#312e81">Out-of-order issue window + scoreboard</text>
+<text x="78" y="182" font-size="11.5" fill="#312e81" font-style="italic">Inferred: no warp scheduler, one stream + ILP</text>
+<text x="78" y="202" font-size="11.5" fill="#312e81" font-style="italic">Inferred: distributed control, per-core fetch</text>
+
+<!-- semaphore -->
+<rect x="392" y="122" width="326" height="92" rx="8" fill="#fdf4ff" stroke="#a21caf" stroke-width="1.6"/>
+<text x="408" y="144" font-size="13.5" font-weight="700" fill="#86198f">Semaphore / dependency unit</text>
+<text x="408" y="164" font-size="11.5" fill="#701a75">sync anchor of the "decoupled out-of-order units"</text>
+<text x="408" y="182" font-size="11.5" fill="#701a75">wait(sem) / signal(sem) placed explicitly by kernels</text>
+<text x="408" y="202" font-size="11.5" fill="#701a75" font-style="italic">Inferred: replaces GPU __syncthreads / mbarrier</text>
+
+<!-- three engines -->
+<rect x="62" y="230" width="212" height="126" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+<text x="168" y="254" text-anchor="middle" font-size="14" font-weight="700" fill="#047857">Tensor / Matrix unit</text>
+<text x="168" y="276" text-anchor="middle" font-size="11.5" fill="#065f46">output-stationary + adder tree</text>
+
+<text x="168" y="312" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857">supports small matrix dims</text>
+<text x="168" y="330" text-anchor="middle" font-size="11" fill="#065f46">MXFP8×MXFP8 / ×MXFP4</text>
+<text x="168" y="348" text-anchor="middle" font-size="11" fill="#64748b">≈ 209 TFLOPS mxfp4 (13.4P/64)</text>
+
+<rect x="286" y="230" width="212" height="126" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+<text x="392" y="254" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">SIMD / Vector unit</text>
+<text x="392" y="276" text-anchor="middle" font-size="11.5" fill="#1e3a8a">FP32 / INT32 vector core</text>
+<text x="392" y="294" text-anchor="middle" font-size="11.5" fill="#1e3a8a">softmax · RMSNorm · RoPE</text>
+<text x="392" y="312" text-anchor="middle" font-size="11.5" fill="#1e3a8a">MXFP scale-factor handling</text>
+<text x="392" y="332" text-anchor="middle" font-size="11" fill="#1d4ed8" font-weight="700">area −8% after AI tuning</text>
+
+<rect x="510" y="230" width="208" height="126" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.8"/>
+<text x="614" y="254" text-anchor="middle" font-size="14" font-weight="700" fill="#c2410c">Scalar unit</text>
+<text x="614" y="276" text-anchor="middle" font-size="11.5" fill="#7c2d12">64-bit scalar core</text>
+<text x="614" y="294" text-anchor="middle" font-size="11.5" fill="#7c2d12">address gen · loop control</text>
+<text x="614" y="312" text-anchor="middle" font-size="11.5" fill="#7c2d12">MoE routing / index math</text>
+<text x="614" y="332" text-anchor="middle" font-size="11" fill="#7c2d12" font-style="italic">Inferred: drives gigakernel loops</text>
+
+<!-- arrows engines -> L1 -->
+<line x1="168" y1="356" x2="168" y2="382" stroke="#475569" stroke-width="2" marker-end="url(#m)"/>
+<line x1="392" y1="356" x2="392" y2="382" stroke="#475569" stroke-width="2" marker-end="url(#m)"/>
+<line x1="614" y1="356" x2="614" y2="382" stroke="#475569" stroke-width="2" marker-end="url(#m)"/>
+
+<!-- L1 -->
+<rect x="62" y="386" width="656" height="76" rx="8" fill="#a7f3d0" stroke="#047857" stroke-width="2.2"/>
+<text x="82" y="412" font-size="15" font-weight="700" fill="#065f46">L1 Cache  ·  hardware-managed (not a scratchpad)</text>
+<text x="82" y="434" font-size="11.5" fill="#065f46">Shared by all three engines  ·  the key divide from TPU / Trainium / GPU SMEM: no explicit software DMA</text>
+<text x="82" y="452" font-size="11.5" fill="#065f46">Price: hit rate and prefetch quality decide performance; not statically computable like a scratchpad</text>
+
+<!-- prefetch -->
+<rect x="62" y="474" width="656" height="60" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.8"/>
+<text x="82" y="498" font-size="14" font-weight="700" fill="#1d4ed8">Data Prefetch Engine  (Prefetcher)</text>
+<text x="82" y="520" font-size="11.5" fill="#1e3a8a">Pulls tiles / KV / expert weights into L1 ahead of use  ·  prefetch distance is the key kernel knob</text>
+
+<line x1="390" y1="462" x2="390" y2="472" stroke="#059669" stroke-width="2"/>
+<line x1="390" y1="537" x2="390" y2="558" stroke="#059669" stroke-width="1.9" marker-end="url(#mg)"/>
+<text x="410" y="556" font-size="12.5" font-weight="700" fill="#047857">local view — shortest path</text>
+
+<!-- local HBM slice -->
+<rect x="62" y="562" width="656" height="66" rx="8" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="2"/>
+<text x="82" y="588" font-size="15" font-weight="700" fill="#1e3a8a">Local HBM4 Slice  ·  ~240 GB/s  ·  ~3.4 GB</text>
+<text x="82" y="610" font-size="11.5" fill="#1e3a8a">Holds: this core's weight shard + this core's KV cache shard  →  the physical basis of "KV never moves"</text>
+
+<!-- RIGHT: outside core -->
+<rect x="762" y="122" width="398" height="92" rx="8" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.8"/>
+<text x="778" y="146" font-size="14" font-weight="700" fill="#a16207">Collective Network</text>
+<text x="778" y="167" font-size="11.5" fill="#713f12">high bw + low latency, dedicated to cross-core collectives</text>
+<text x="778" y="185" font-size="11.5" fill="#713f12">carries TP all-reduce / all-gather</text>
+<text x="778" y="203" font-size="11.5" fill="#713f12">overlaps compute; the only "fast" inter-slice path</text>
+
+<rect x="762" y="230" width="398" height="88" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.8"/>
+<text x="778" y="254" font-size="14" font-weight="700" fill="#334155">General NoC</text>
+<text x="778" y="275" font-size="11.5" fill="#475569">low bandwidth / high latency / flexible</text>
+<text x="778" y="293" font-size="11.5" fill="#475569">provides the global memory view (any slice)</text>
+<text x="778" y="311" font-size="11.5" fill="#475569">fallback path + gateway to the scale-up net</text>
+
+<rect x="762" y="334" width="398" height="76" rx="8" fill="#ffedd5" stroke="#ea580c" stroke-width="1.8"/>
+<text x="778" y="358" font-size="14" font-weight="700" fill="#c2410c">Scale-up Ethernet Bridge  (IO Chiplet, N3E)</text>
+<text x="778" y="379" font-size="11.5" fill="#7c2d12">32 × 800G SerDes: 24 lanes = 600 GB/s in-domain</text>
+<text x="778" y="397" font-size="11.5" fill="#7c2d12">+ 8 lanes = 200 GB/s global  ·  plus PCIe Gen5 to host</text>
+
+<!-- connections -->
+<path d="M718 168 L762 168" stroke="#ca8a04" stroke-width="2.4" marker-end="url(#m)"/>
+<path d="M718 274 L762 274" stroke="#475569" stroke-width="2" marker-end="url(#m)"/>
+<path d="M960 318 L960 332" stroke="#ea580c" stroke-width="2" marker-end="url(#mo)"/>
+
+<!-- design notes -->
+<rect x="762" y="426" width="398" height="202" rx="8" fill="#fafafa" stroke="#cbd5e1" stroke-width="1.4"/>
+<text x="778" y="450" font-size="14" font-weight="700" fill="#0f172a">Three "counter-intuitive" choices</text>
+<text x="778" y="476" font-size="12" fill="#334155"><tspan font-weight="700" fill="#b91c1c">① hardware L1, not a software scratchpad</tspan></text>
+<text x="778" y="494" font-size="11.5" fill="#475569">Goal: remove the fixed cost of barrier / DMA setup</text>
+<text x="778" y="518" font-size="12" fill="#334155"><tspan font-weight="700" fill="#b91c1c">② out-of-order core, not in-order</tspan></text>
+<text x="778" y="536" font-size="11.5" fill="#475569">Goal: absorb memory jitter even at small shapes</text>
+<text x="778" y="560" font-size="12" fill="#334155"><tspan font-weight="700" fill="#b91c1c">③ small matrix dimension support</tspan></text>
+<text x="778" y="578" font-size="11.5" fill="#475569">Goal: avoid the tiling cliff of a large systolic array</text>
+<text x="778" y="604" font-size="11.5" font-weight="700" fill="#047857">Shared goal: flatten roofline "reachability" over</text>
+<text x="778" y="621" font-size="11.5" font-weight="700" fill="#047857">all batch / shape / latency operating points</text>
+
+<!-- bottom: redundancy -->
+<rect x="40" y="654" width="1120" height="80" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+<text x="60" y="678" font-size="14" font-weight="700" fill="#0f172a">Yield and reliability design</text>
+<text x="60" y="700" font-size="12" fill="#334155">· <tspan font-weight="700">core-level + channel-level yield harvesting</tspan>: parts still ship with bad core slices / bad HBM channels fused off  →  a necessity for reticle-size dies</text>
+<text x="60" y="722" font-size="12" fill="#334155">· <tspan font-weight="700">tray-level redundancy</tspan>: replacement at 8-ASIC/tray granularity  ·  <tspan font-weight="700">fixed-width trace bus</tspan>: observability built into hardware, for chilisim calibration and kernel tuning</text>
+</svg>

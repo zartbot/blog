@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="848" viewBox="0 0 1240 848" font-family="ui-sans-serif, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+<defs>
+<marker id="a1" markerWidth="10" markerHeight="10" refX="8" refY="3.4" orient="auto"><path d="M0,0 L8,3.4 L0,6.8 z" fill="#475569"/></marker>
+<marker id="a2" markerWidth="10" markerHeight="10" refX="8" refY="3.4" orient="auto"><path d="M0,0 L8,3.4 L0,6.8 z" fill="#059669"/></marker>
+</defs>
+<rect width="1240" height="848" fill="#ffffff"/>
+<text x="620" y="36" text-anchor="middle" font-size="23" font-weight="700" fill="#0f172a">Deriving the Objective: From Datacenter Constraint to Microarchitecture</text>
+<text x="620" y="60" text-anchor="middle" font-size="13" fill="#64748b">Every "counter-intuitive" choice in Jalapeño follows one-way from the single constraint in the top row</text>
+
+<!-- L0 constraint -->
+<rect x="300" y="82" width="640" height="58" rx="9" fill="#fee2e2" stroke="#dc2626" stroke-width="2.2"/>
+<text x="620" y="106" text-anchor="middle" font-size="16" font-weight="700" fill="#b91c1c">Constraint: the datacenter is POWER-limited, not SILICON-limited</text>
+<text x="620" y="128" text-anchor="middle" font-size="12" fill="#7f1d1d">Available power has a hard ceiling → every watt must buy the most useful tokens</text>
+
+<line x1="620" y1="140" x2="620" y2="166" stroke="#475569" stroke-width="2.4" marker-end="url(#a1)"/>
+
+<!-- L1 objective -->
+<rect x="180" y="170" width="880" height="80" rx="9" fill="#ecfdf5" stroke="#059669" stroke-width="2.4"/>
+<text x="620" y="195" text-anchor="middle" font-size="16" font-weight="700" fill="#047857">Official wording: What matters is <tspan font-style="italic">requests / second / watt</tspan> at the required SLA latency</text>
+<text x="620" y="218" text-anchor="middle" font-size="14" font-weight="700" fill="#065f46">Formalized:  maximize  requests / (second · watt)    subject to    E2E latency &#8804; SLA</text>
+<text x="620" y="240" text-anchor="middle" font-size="12" fill="#065f46">Note: the denominator is <tspan font-weight="700">watts, not FLOPS</tspan>; and there is a <tspan font-weight="700">hard latency constraint</tspan> — not the same problem as "peak throughput"</text>
+
+<line x1="620" y1="250" x2="620" y2="262" stroke="#475569" stroke-width="2.4" marker-end="url(#a1)"/>
+
+<!-- two branches -->
+<rect x="60" y="266" width="540" height="54" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+<text x="330" y="288" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">Corollary A: useful tokens <tspan font-style="italic">must</tspan> come from high utilization AT low latency</text>
+<text x="330" y="308" text-anchor="middle" font-size="11.5" fill="#1e3a8a">Batch size cannot buy throughput — a large batch breaks the TBT budget</text>
+
+<rect x="640" y="266" width="540" height="54" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="1.8"/>
+<text x="910" y="288" text-anchor="middle" font-size="14" font-weight="700" fill="#c2410c">Corollary B: die area is no longer scarce &#8212; an idle machine is the real waste</text>
+<text x="910" y="308" text-anchor="middle" font-size="11.5" fill="#7c2d12">"Idle dark silicon is far cheaper than an idle whole accelerator"</text>
+
+<line x1="330" y1="320" x2="330" y2="348" stroke="#475569" stroke-width="2" marker-end="url(#a1)"/>
+<line x1="910" y1="320" x2="910" y2="348" stroke="#475569" stroke-width="2" marker-end="url(#a1)"/>
+
+<!-- A decisions -->
+<rect x="60" y="352" width="540" height="264" rx="9" fill="#f8fafc" stroke="#2563eb" stroke-width="1.6"/>
+<text x="80" y="376" font-size="14" font-weight="700" fill="#1d4ed8">Architecture decisions implied by A</text>
+<text x="80" y="402" font-size="12.5" fill="#1e3a8a">① <tspan font-weight="700">Shorten the memory path</tspan>: remove latency via fewer hierarchy levels</text>
+<text x="98" y="420" font-size="11.5" fill="#475569">→ give up on hiding it; the price is accepting NUMA: only your own HBM slice is near</text>
+<text x="80" y="444" font-size="12.5" fill="#1e3a8a">② <tspan font-weight="700">More ILP per instruction stream</tspan>: OoO core + hardware L1 + prefetch</text>
+<text x="98" y="462" font-size="11.5" fill="#475569">→ utilization comes from within one stream, not from occupancy</text>
+<text x="80" y="486" font-size="12.5" fill="#1e3a8a">③ <tspan font-weight="700">Right-sized matrix unit</tspan>: bigger is not automatically better</text>
+<text x="98" y="504" font-size="11.5" fill="#475569">→ no performance loss at small batch, and no performance cliff</text>
+<text x="80" y="528" font-size="12.5" fill="#1e3a8a">④ <tspan font-weight="700">Remove the fixed kernel-launch and sync overhead</tspan></text>
+<text x="98" y="546" font-size="11.5" fill="#475569">→ gigakernel: the lower the latency target, the larger that fixed floor looms</text>
+<line x1="80" y1="566" x2="580" y2="566" stroke="#cbd5e1" stroke-width="1"/>
+<text x="80" y="585" font-size="11.5" font-weight="700" fill="#1d4ed8">What all four share: raise utilization <tspan fill="#b91c1c">without raising concurrency</tspan></text>
+<text x="80" y="601" font-size="11" fill="#64748b">because concurrency is exactly the quantity that TBT &#8804; SLA locks down</text>
+
+<!-- B decisions -->
+<rect x="640" y="352" width="540" height="264" rx="9" fill="#f8fafc" stroke="#ea580c" stroke-width="1.6"/>
+<text x="660" y="376" font-size="14" font-weight="700" fill="#c2410c">System decisions implied by B</text>
+<text x="660" y="402" font-size="12.5" fill="#7c2d12">① <tspan font-weight="700">Reject disaggregation of every kind</tspan>: PD split, heterogeneous pools</text>
+<text x="678" y="420" font-size="11.5" fill="#475569">→ a homogeneous fungible fleet has no dedicated-resource scheduling bottleneck</text>
+<text x="660" y="444" font-size="12.5" fill="#7c2d12">② <tspan font-weight="700">Do not target peak FLOPS</tspan>: size to what each phase actually needs</text>
+<text x="678" y="462" font-size="11.5" fill="#475569">→ balance compute : memory bandwidth : network, perf : bw down to 870 (GB300 1875)</text>
+<text x="660" y="486" font-size="12.5" fill="#7c2d12">③ <tspan font-weight="700">Allow some dark silicon</tspan>: provision every phase for its own peak</text>
+<text x="678" y="504" font-size="11.5" fill="#475569">→ the workload mix drifts every few months, and an idle machine is unrecoverable</text>
+<text x="660" y="528" font-size="12.5" fill="#7c2d12">④ <tspan font-weight="700">Make whole-chip power the design target</tspan>: not one peak-compute number</text>
+<text x="678" y="546" font-size="11.5" fill="#475569">→ HBM bandwidth/W = 22, highest in the table (Rubin 8.7–11.1)</text>
+<text x="660" y="570" font-size="12.5" fill="#7c2d12">⑤ <tspan font-weight="700">Cut network latency, especially the tail</tspan>: dedicated collective network</text>
+<text x="678" y="588" font-size="11.5" fill="#475569">→ one tail spike breaks the whole request's E2E budget; the mean is not enough</text>
+
+<!-- converge -->
+<line x1="330" y1="616" x2="560" y2="656" stroke="#059669" stroke-width="2.4" marker-end="url(#a2)"/>
+<line x1="910" y1="616" x2="680" y2="656" stroke="#059669" stroke-width="2.4" marker-end="url(#a2)"/>
+
+<rect x="180" y="662" width="880" height="76" rx="9" fill="#ecfdf5" stroke="#047857" stroke-width="2.4"/>
+<text x="620" y="688" text-anchor="middle" font-size="16" font-weight="700" fill="#047857">Observed result: the usable operating point shifts left at the same perf/W</text>
+<text x="620" y="710" text-anchor="middle" font-size="12.5" fill="#065f46">Peak-throughput perf/W is only 1.5–1.9× (modest), but <tspan font-weight="700">at the best previously reachable TBT it is 8.6–104.3× higher</tspan></text>
+<text x="620" y="730" text-anchor="middle" font-size="12" fill="#065f46">→ what is optimized is not "peak" but <tspan font-weight="700">the low-latency end of the latency-efficiency Pareto frontier</tspan></text>
+
+<!-- caveat -->
+<rect x="180" y="754" width="880" height="70" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+<text x="200" y="778" font-size="13" font-weight="700" fill="#b45309">Where this derivation chain can be refuted</text>
+<text x="200" y="799" font-size="11.5" fill="#78350f">· Written <tspan font-weight="700">for OpenAI's own model family</tspan>: MoE + long context + low TBT. For dense small models or long prefill, the conclusion may invert.</text>
+<text x="200" y="817" font-size="11.5" fill="#78350f">· "Dark silicon is OK" assumes <tspan font-weight="700">captive use</tspan>: in-house inference only, depreciation absorbed internally. Merchant chips lack this freedom.</text>
+</svg>

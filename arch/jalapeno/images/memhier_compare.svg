@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="820" viewBox="0 0 1280 820" font-family="ui-sans-serif, -apple-system, 'Helvetica Neue', Arial, sans-serif">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#64748b"/>
+    </marker>
+    <marker id="arRed" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#dc2626"/>
+    </marker>
+    <marker id="arGrn" markerWidth="9" markerHeight="9" refX="7" refY="3.2" orient="auto">
+      <path d="M0,0 L7,3.2 L0,6.4 z" fill="#059669"/>
+    </marker>
+  </defs>
+
+  <rect width="1280" height="820" fill="#ffffff"/>
+  <text x="640" y="38" text-anchor="middle" font-size="24" font-weight="700" fill="#0f172a">Memory Hierarchy Compared: GPGPU's "Unified Shared" vs Jalapeño's "Slice-Private"</text>
+  <text x="640" y="64" text-anchor="middle" font-size="14" fill="#64748b">Left: NVIDIA Blackwell-class GPGPU  ·  Right: OpenAI Jalapeño  ·  numbers in boxes are order-of-magnitude</text>
+
+  <line x1="640" y1="82" x2="640" y2="790" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="6 5"/>
+
+  <!-- ============ LEFT: GPGPU ============ -->
+  <text x="300" y="106" text-anchor="middle" font-size="18" font-weight="700" fill="#1d4ed8">GPGPU  (SIMT + unified L2)</text>
+
+  <!-- SMs -->
+  <rect x="40" y="122" width="520" height="76" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+  <text x="56" y="144" font-size="13" font-weight="700" fill="#1d4ed8">SM 0 … SM 147   ·   4 warp schedulers per SM</text>
+  <text x="56" y="164" font-size="12" fill="#334155">Tensor Core + CUDA Core   ·   register file 256 KB / SM</text>
+  <text x="56" y="184" font-size="12" fill="#334155">Latency hiding: <tspan font-weight="700">many concurrent warps (occupancy)</tspan></text>
+
+  <!-- L1/SMEM -->
+  <rect x="40" y="212" width="520" height="62" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.6"/>
+  <text x="56" y="234" font-size="13" font-weight="700" fill="#1d4ed8">L1 / Shared Memory   ~228 KB / SM</text>
+  <text x="56" y="254" font-size="12" fill="#334155">SMEM = <tspan font-weight="700">software-managed scratchpad</tspan>  ·  moved by TMA / async copy</text>
+
+  <!-- Cluster -->
+  <rect x="40" y="288" width="520" height="46" rx="8" fill="#e0e7ff" stroke="#4f46e5" stroke-width="1.4" stroke-dasharray="5 4"/>
+  <text x="56" y="316" font-size="12.5" fill="#3730a3">Thread Block Cluster / DSMEM  ·  only a few SMs in one GPC connect directly</text>
+
+  <!-- L2 -->
+  <rect x="40" y="352" width="520" height="90" rx="8" fill="#fee2e2" stroke="#dc2626" stroke-width="2.2"/>
+  <text x="56" y="376" font-size="15" font-weight="700" fill="#b91c1c">Unified L2 Cache   50 – 126 MB   (chip-wide shared)</text>
+  <text x="56" y="398" font-size="12" fill="#7f1d1d">All SMs ↔ all HBM channels, through a global crossbar</text>
+  <text x="56" y="418" font-size="12" fill="#7f1d1d">→ <tspan font-weight="700">high-contention path</tspan> · global fences / atomics must meet here</text>
+  <text x="56" y="436" font-size="12" fill="#7f1d1d">→ memory latency ~600–800 cycles, must be amortized by parallelism</text>
+
+  <!-- crossbar -->
+  <path d="M120 442 L120 470 M220 442 L340 470 M320 442 L180 470 M420 442 L480 470 M500 442 L260 470" stroke="#dc2626" stroke-width="1.3" opacity="0.55"/>
+  <text x="570" y="462" font-size="11.5" fill="#dc2626" text-anchor="end" opacity="0.9">full crossbar</text>
+
+  <!-- HBM -->
+  <rect x="40" y="472" width="520" height="66" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
+  <text x="56" y="496" font-size="13.5" font-weight="700" fill="#334155">HBM3E   8 TB/s   ·   192 – 288 GB</text>
+  <text x="56" y="518" font-size="12" fill="#475569">Address space is <tspan font-weight="700">homogeneously visible</tspan> to all SMs, no "near/far"</text>
+
+  <!-- left summary -->
+  <rect x="40" y="558" width="520" height="212" rx="10" fill="#fafafa" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="56" y="582" font-size="14" font-weight="700" fill="#0f172a">Architectural consequences</text>
+  <text x="56" y="606" font-size="12.5" fill="#334155">✔ Simple to program: any thread reads any address, placement free</text>
+  <text x="56" y="628" font-size="12.5" fill="#334155">✔ Load balance done dynamically by the hardware scheduler</text>
+  <text x="56" y="652" font-size="12.5" fill="#b91c1c">✘ Fixed-cost floor: kernel launch + barrier + L2 round-trip</text>
+  <text x="56" y="674" font-size="12.5" fill="#b91c1c">✘ At small batch too few warps to fill the pipe → far from roofline</text>
+  <text x="56" y="696" font-size="12.5" fill="#b91c1c">✘ Area / static power of crossbar and big L2 is a constant charge</text>
+  <text x="56" y="724" font-size="12.5" font-weight="700" fill="#1d4ed8">Core thesis: hide latency with parallelism → needs big batches</text>
+  <text x="56" y="750" font-size="12" fill="#64748b">Measured: 169 – 535 tok/s/user at concurrency=1</text>
+
+  <!-- ============ RIGHT: Jalapeño ============ -->
+  <text x="980" y="106" text-anchor="middle" font-size="18" font-weight="700" fill="#059669">Jalapeño  (spatial architecture + slice-private)</text>
+
+  <!-- core slices -->
+  <g>
+    <rect x="720" y="122" width="118" height="152" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+    <text x="779" y="142" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">Core slice 1</text>
+    <text x="779" y="161" text-anchor="middle" font-size="10.5" fill="#334155">tensor · SIMD</text>
+    <text x="779" y="176" text-anchor="middle" font-size="10.5" fill="#334155">scalar (64b)</text>
+    <rect x="734" y="186" width="90" height="30" rx="5" fill="#a7f3d0" stroke="#047857" stroke-width="1.2"/>
+    <text x="779" y="206" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">L1</text>
+    <text x="779" y="234" text-anchor="middle" font-size="10" fill="#047857">hw-managed + prefetch</text>
+    <text x="779" y="249" text-anchor="middle" font-size="10" fill="#047857">out-of-order issue</text>
+    <text x="779" y="266" text-anchor="middle" font-size="10" fill="#64748b">~209 TFLOPS</text>
+  </g>
+  <g>
+    <rect x="848" y="122" width="118" height="152" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+    <text x="907" y="142" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">Core slice 2</text>
+    <text x="907" y="161" text-anchor="middle" font-size="10.5" fill="#334155">tensor · SIMD</text>
+    <text x="907" y="176" text-anchor="middle" font-size="10.5" fill="#334155">scalar (64b)</text>
+    <rect x="862" y="186" width="90" height="30" rx="5" fill="#a7f3d0" stroke="#047857" stroke-width="1.2"/>
+    <text x="907" y="206" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">L1</text>
+    <text x="907" y="234" text-anchor="middle" font-size="10" fill="#047857">hw-managed + prefetch</text>
+    <text x="907" y="249" text-anchor="middle" font-size="10" fill="#047857">out-of-order issue</text>
+  </g>
+  <text x="990" y="205" text-anchor="middle" font-size="20" fill="#94a3b8">· · ·</text>
+  <g>
+    <rect x="1020" y="122" width="118" height="152" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+    <text x="1079" y="142" text-anchor="middle" font-size="12.5" font-weight="700" fill="#047857">Core slice 64</text>
+    <text x="1079" y="161" text-anchor="middle" font-size="10.5" fill="#334155">tensor · SIMD</text>
+    <text x="1079" y="176" text-anchor="middle" font-size="10.5" fill="#334155">scalar (64b)</text>
+    <rect x="1034" y="186" width="90" height="30" rx="5" fill="#a7f3d0" stroke="#047857" stroke-width="1.2"/>
+    <text x="1079" y="206" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">L1</text>
+    <text x="1079" y="234" text-anchor="middle" font-size="10" fill="#047857">hw-managed + prefetch</text>
+    <text x="1079" y="249" text-anchor="middle" font-size="10" fill="#047857">out-of-order issue</text>
+  </g>
+
+  <!-- local view arrows -->
+  <line x1="779" y1="276" x2="779" y2="302" stroke="#059669" stroke-width="5" marker-end="url(#arGrn)"/>
+  <line x1="907" y1="276" x2="907" y2="302" stroke="#059669" stroke-width="5" marker-end="url(#arGrn)"/>
+  <line x1="1079" y1="276" x2="1079" y2="302" stroke="#059669" stroke-width="5" marker-end="url(#arGrn)"/>
+  <text x="700" y="296" text-anchor="end" font-size="11.5" font-weight="700" fill="#047857">local view</text>
+  <text x="700" y="312" text-anchor="end" font-size="10.5" fill="#64748b">fastest path</text>
+
+  <!-- HBM slices -->
+  <rect x="720" y="306" width="118" height="52" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="779" y="328" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">HBM4 slice 1</text>
+  <text x="779" y="346" text-anchor="middle" font-size="10.5" fill="#334155">~240 GB/s · 3.4 GB</text>
+  <rect x="848" y="306" width="118" height="52" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="907" y="328" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">HBM4 slice 2</text>
+  <text x="907" y="346" text-anchor="middle" font-size="10.5" fill="#334155">~240 GB/s · 3.4 GB</text>
+  <text x="990" y="338" text-anchor="middle" font-size="18" fill="#94a3b8">· · ·</text>
+  <rect x="1020" y="306" width="118" height="52" rx="7" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="1079" y="328" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">HBM4 slice 64</text>
+  <text x="1079" y="346" text-anchor="middle" font-size="10.5" fill="#334155">~240 GB/s · 3.4 GB</text>
+
+  <text x="1148" y="332" font-size="11" fill="#64748b">Total</text>
+  <text x="1148" y="348" font-size="11" font-weight="700" fill="#1d4ed8">15.4 TB/s</text>
+  <text x="1148" y="363" font-size="11" fill="#64748b">216 GiB</text>
+
+  <!-- NO L2 banner -->
+  <rect x="700" y="374" width="458" height="40" rx="8" fill="#fff7ed" stroke="#ea580c" stroke-width="2" stroke-dasharray="7 4"/>
+  <text x="929" y="399" text-anchor="middle" font-size="14.5" font-weight="700" fill="#c2410c">✕  no unified L2 / no global crossbar</text>
+
+  <!-- collective network -->
+  <rect x="700" y="424" width="458" height="46" rx="7" fill="#fef9c3" stroke="#ca8a04" stroke-width="1.8"/>
+  <text x="929" y="444" text-anchor="middle" font-size="13" font-weight="700" fill="#a16207">Collective network  ·  high bw + low latency</text>
+  <text x="929" y="462" text-anchor="middle" font-size="11" fill="#713f12">serves known patterns only: all-reduce / all-gather / all-to-all</text>
+
+  <!-- general NoC -->
+  <rect x="700" y="480" width="340" height="46" rx="7" fill="#f1f5f9" stroke="#475569" stroke-width="1.6"/>
+  <text x="870" y="500" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">General NoC  ·  low bw / high lat / flexible</text>
+  <text x="870" y="518" text-anchor="middle" font-size="11" fill="#475569">global memory view (reachable but slow)  ·  fallback</text>
+
+  <rect x="1050" y="480" width="108" height="46" rx="7" fill="#ffedd5" stroke="#ea580c" stroke-width="1.6"/>
+  <text x="1104" y="500" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">Scale-up</text>
+  <text x="1104" y="516" text-anchor="middle" font-size="11.5" font-weight="700" fill="#c2410c">Ethernet bridge</text>
+  <line x1="1040" y1="503" x2="1050" y2="503" stroke="#ea580c" stroke-width="2"/>
+
+  <!-- right summary -->
+  <rect x="700" y="558" width="458" height="212" rx="10" fill="#fafafa" stroke="#cbd5e1" stroke-width="1.4"/>
+  <text x="716" y="582" font-size="14" font-weight="700" fill="#0f172a">Architectural consequences</text>
+  <text x="716" y="606" font-size="12.5" fill="#047857">✔ Hot operators keep all operands in local view → tiny latency</text>
+  <text x="716" y="628" font-size="12.5" fill="#047857">✔ Saves the area and static power of L2 + crossbar</text>
+  <text x="716" y="652" font-size="12.5" fill="#047857">✔ Sync degrades to inter-slice semaphores, no global fence</text>
+  <text x="716" y="674" font-size="12.5" fill="#b91c1c">✘ Explicit NUMA: weights and KV must be placed correctly</text>
+  <text x="716" y="696" font-size="12.5" fill="#b91c1c">✘ Performance leans on prefetch accuracy (less predictable)</text>
+  <text x="716" y="724" font-size="12.5" font-weight="700" fill="#059669">Core thesis: eliminate latency, not hide it → full at batch=1</text>
+  <text x="716" y="750" font-size="12" fill="#64748b">Measured: 700 – 1,459 tok/s/user at concurrency=1</text>
+
+  <text x="640" y="806" text-anchor="middle" font-size="11.5" fill="#94a3b8">Sources: Hot Chips 2026 OpenAI talk (p25/p30/p32) · SemiAnalysis architecture analysis · slice-level bw/compute are 1/64 estimates</text>
+</svg>
