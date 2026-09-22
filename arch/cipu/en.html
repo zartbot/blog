@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>What the DPU Is in the Agentic Era: How CIPU Builds Alibaba Cloud's Core Technical Competitiveness in AI Infrastructure for AI Agents, Inference, Training, and More</title>
+<meta name="description" content="From multi-tenant secure isolation and elastic bare metal to agent sandboxes, GPU tenant isolation, inference PD-disaggregation and lossy multi-path training networks — why CIPU is the DPU of the agentic era.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23b9331a'/%3E%3Ctext x='32' y='44' font-family='Georgia,serif' font-weight='900' font-size='34' fill='%23f8f1df' text-anchor='middle'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,400;1,9..144,900&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4efe4; --paper-2:#ece5d3; --ink:#211c15; --ink-2:#4c4436;
+  --mute:#8a7f6a; --line:#d9d0ba; --line-2:#c9bfa4;
+  --red:#b9331a; --red-deep:#8f2413; --gold:#a4761a; --teal:#1f5f5b;
+  --serif-latin:"Fraunces",Georgia,serif;
+  --serif-cjk:"Noto Serif SC","Songti SC",serif;
+  --mono:"IBM Plex Mono","SF Mono",Menlo,monospace;
+  --measure:66rem;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:2.5rem}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:var(--serif-latin),var(--serif-cjk);
+  font-size:17px;line-height:1.9;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+}
+::selection{background:var(--red);color:#fdfaf2}
+.grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");}
+.aura{position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(90px)}
+.aura-a{width:44vw;height:44vw;top:-18vw;right:-14vw;background:radial-gradient(circle,rgba(185,51,26,.10),transparent 65%)}
+.aura-b{width:36vw;height:36vw;bottom:-12vw;left:-12vw;background:radial-gradient(circle,rgba(31,95,91,.10),transparent 65%)}
+.progress{position:fixed;top:0;left:0;height:3px;width:0;z-index:100;
+  background:linear-gradient(90deg,var(--red-deep),var(--red));transition:width .12s linear}
+.hero{position:relative;z-index:1;max-width:var(--measure);margin:0 auto;padding:9rem 1.5rem 4.5rem}
+.kicker{display:flex;align-items:center;gap:1rem;font-family:var(--mono);font-size:.72rem;
+  letter-spacing:.28em;color:var(--red);text-transform:uppercase}
+.kicker::before,.kicker::after{content:"";height:1px;background:var(--red);opacity:.5}
+.kicker::before{width:2.2rem}.kicker::after{flex:1}
+.hero h1.title{
+  margin-top:1.6rem;font-weight:900;font-size:clamp(2.2rem,5.4vw,4rem);
+  line-height:1.2;letter-spacing:.01em;color:var(--ink);
+}
+.hero h1.title em{font-style:italic;color:var(--red)}
+.hero .subtitle{margin-top:1.4rem;font-size:1.12rem;color:var(--ink-2);line-height:1.8;max-width:44rem}
+.meta{margin-top:2.6rem;display:flex;flex-wrap:wrap;align-items:center;gap:1.4rem;
+  padding-top:1.3rem;border-top:1px solid var(--line-2);
+  font-family:var(--mono);font-size:.74rem;letter-spacing:.12em;color:var(--mute)}
+.seal{width:3rem;height:3rem;flex:none;display:grid;place-items:center;
+  background:var(--red);color:#f8f1df;font-family:var(--serif-cjk);font-weight:900;
+  font-size:1.05rem;line-height:1;border-radius:4px;
+  box-shadow:2px 2px 0 rgba(143,36,19,.35);transform:rotate(-3deg)}
+.hero{opacity:0;transform:translateY(26px);animation:rise .9s .1s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.layout{position:relative;z-index:1;max-width:var(--measure);margin:0 auto;padding:0 1.5rem 6rem}
+.toc{display:none;position:sticky;top:3.5rem;align-self:start;max-height:calc(100vh - 5rem);
+  overflow:auto;padding:1.2rem 0;border-top:2px solid var(--ink);scrollbar-width:thin}
+.toc .toc-cap{font-family:var(--mono);font-size:.68rem;letter-spacing:.3em;color:var(--mute);
+  text-transform:uppercase;margin-bottom:1rem}
+.toc a{display:block;text-decoration:none;color:var(--ink-2);font-size:.8rem;line-height:1.55;
+  padding:.32rem 0 .32rem .8rem;border-left:2px solid var(--line);transition:all .18s}
+.toc a:hover{color:var(--red)}
+.toc a.active{color:var(--red);border-left-color:var(--red);font-weight:600;
+  transform:translateX(2px)}
+.toc a.toc-l1{font-weight:700;color:var(--ink);margin-top:.7rem;font-size:.86rem}
+.toc a.toc-l2{padding-left:1.4rem}
+.toc a.toc-l3{padding-left:2rem;font-size:.75rem;color:var(--mute)}
+@media(min-width:1240px){
+  .layout{max-width:108.9rem;display:grid;grid-template-columns:12rem 1fr;gap:3rem}
+  .toc{display:block}
+}
+.article{min-width:0}
+.article p{margin:1.35rem 0;color:#2b2519;text-align:justify;overflow-wrap:break-word}
+.article a{color:var(--red-deep);text-decoration:none;font-weight:600;
+  border-bottom:1px solid rgba(185,51,26,.45);transition:all .18s;overflow-wrap:break-word}
+.article a:hover{color:var(--red);border-bottom-color:var(--red);background:rgba(185,51,26,.07)}
+.article strong{color:var(--red-deep);font-weight:700;
+  background:linear-gradient(transparent 62%,rgba(185,51,26,.16) 62%);padding:0 .15em}
+.article em{color:var(--ink-2)}
+.article ul,.article ol{margin:1.3rem 0 1.3rem 1.2rem;padding-left:1.1rem}
+.article li{margin:.65rem 0;line-height:1.85;color:#2b2519}
+.article ul li::marker{content:"▪  ";color:var(--red);font-size:.85em}
+.article ol li::marker{color:var(--red);font-family:var(--mono);font-weight:600}
+.article hr{border:none;height:1px;background:var(--line-2);margin:3rem auto;width:38%}
+.article h1,.article h2,.article h3{scroll-margin-top:2.5rem;color:var(--ink)}
+.article h1{
+  margin:5.5rem 0 2.2rem;padding-top:2.2rem;border-top:3px solid var(--ink);
+  font-weight:900;font-size:clamp(1.7rem,3.4vw,2.3rem);line-height:1.35;position:relative}
+.article h1::after{content:"";position:absolute;left:0;bottom:-.7rem;width:3.2rem;height:5px;
+  background:var(--red)}
+.article h2{
+  margin:3.2rem 0 1.3rem;padding-left:1.05rem;border-left:6px solid var(--red);
+  font-weight:700;font-size:1.34rem;line-height:1.5}
+.article h3{
+  margin:2.4rem 0 1rem;font-size:1.06rem;font-weight:700;color:var(--red-deep);
+  display:flex;align-items:baseline;gap:.6rem}
+.article h3::before{content:"§";font-family:var(--serif-latin);font-style:italic;
+  color:var(--gold);font-size:1.2em}
+.article h4{
+  margin:2rem 0 .8rem;font-size:.98rem;font-weight:700;color:var(--ink-2);
+  display:flex;align-items:baseline;gap:.55rem}
+.article h4::before{content:"¶";font-family:var(--serif-latin);font-style:italic;
+  color:var(--gold);font-size:1.1em}
+.article code{font-family:var(--mono);font-size:.86em;color:var(--red-deep);
+  background:rgba(185,51,26,.08);border:1px solid rgba(185,51,26,.18);
+  padding:.08em .4em;border-radius:4px;overflow-wrap:break-word}
+.article pre{margin:1.8rem 0;background:#241f16;border-radius:10px;overflow:auto;
+  box-shadow:0 10px 30px -12px rgba(33,28,21,.45);border:1px solid #3a3226}
+.article pre code{display:block;background:none;border:none;color:#e8dfc8;
+  padding:1.3rem 1.5rem;font-size:.82rem;line-height:1.75;white-space:pre}
+.article blockquote{
+  margin:2.2rem 0;padding:1.4rem 1.8rem;position:relative;
+  background:var(--paper-2);border-left:4px solid var(--red);border-radius:0 8px 8px 0}
+.article blockquote::before{content:"“";position:absolute;top:-1.1rem;left:.7rem;
+  font-family:var(--serif-latin);font-size:3.4rem;color:var(--red);opacity:.85;line-height:1}
+.article blockquote p{margin:.4rem 0;color:var(--ink-2);font-style:italic}
+.note-card,.thm-card{margin:2.2rem 0;border-radius:10px;padding:1.5rem 1.7rem;position:relative;
+  box-shadow:0 6px 20px -12px rgba(33,28,21,.35)}
+.note-card{background:#f0ebdb;border:1px solid var(--line-2);border-top:4px solid var(--gold)}
+.thm-card{background:#f6f2e6;border:1px solid var(--line-2);border-top:4px solid var(--teal)}
+.note-cap,.thm-cap{font-family:var(--mono);font-size:.66rem;letter-spacing:.28em;
+  text-transform:uppercase;margin-bottom:.9rem}
+.note-cap{color:var(--gold)}
+.thm-cap{color:var(--teal)}
+.note-card p,.thm-card p{margin:.7rem 0}
+.article .eq-block{display:block;margin:1.9rem 0;padding:1.3rem 1.2rem;text-align:center;
+  background:#fbf8ef;border:1px solid var(--line);border-radius:8px;overflow-x:auto;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.6),0 2px 10px -6px rgba(33,28,21,.25)}
+.article .eq-block svg{max-width:none}
+.article .table-container{margin:2.2rem 0;overflow-x:auto}
+.article table{width:100%;border-collapse:collapse;font-size:.92rem;
+  line-height:1.7;border-top:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink)}
+.article thead th{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-2);font-weight:600;text-align:left;
+  padding:.8rem .9rem;border-bottom:1.5px solid var(--ink);white-space:nowrap}
+.article tbody td{padding:.75rem .9rem;border-bottom:1px solid var(--line);
+  vertical-align:top;color:#2b2519}
+.article tbody tr:last-child td{border-bottom:none}
+.article tbody tr:hover td{background:rgba(185,51,26,.045)}
+.article figure{display:flex;flex-direction:column;align-items:center;margin:2.4rem 0}
+.article img{display:block;max-width:100%;height:auto;margin:0 auto;
+  border:1px solid var(--line-2);border-radius:6px;padding:.5rem;background:#fdfbf4;
+  box-shadow:0 8px 24px -14px rgba(33,28,21,.4)}
+.article sup.footnote-ref{font-family:var(--mono);font-size:.68em;color:var(--red);
+  font-weight:600;line-height:0}
+.article .footnotes-sep{margin-top:4rem}
+.article .footnotes-sep span{font-family:var(--mono);font-size:.68rem;
+  letter-spacing:.3em;color:var(--mute);text-transform:uppercase}
+.article .footnotes{margin:1.1rem 0 0;padding-top:1.5rem;border-top:2px solid var(--ink)}
+.article .footnote-item{display:flex;gap:.9rem;align-items:baseline;
+  font-size:.9rem;line-height:1.85;color:var(--ink-2);margin:.55rem 0}
+.article .footnote-num{font-family:var(--mono);color:var(--red);flex:none;
+  font-weight:600;font-size:.8rem}
+.article .fn-text{flex:1;min-width:0;overflow-wrap:break-word}
+.article .fn-text a{color:var(--mute);font-family:var(--mono);
+  font-size:.82em;font-weight:400;border-bottom:1px solid var(--line-2)}
+.article .fn-text a:hover{color:var(--red);border-bottom-color:var(--red)}
+.article .footnote-word{font-weight:600}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.reveal.in{opacity:1;transform:none}
+@media print{.reveal{opacity:1 !important;transform:none !important}}
+@media(prefers-reduced-motion:reduce){
+  .js .reveal{opacity:1;transform:none;transition:none}
+  html{scroll-behavior:auto}
+}
+#toTop{position:fixed;right:1.6rem;bottom:1.6rem;z-index:80;width:2.9rem;height:2.9rem;
+  border-radius:50%;border:1px solid var(--line-2);background:var(--paper);color:var(--red);
+  font-family:var(--serif-latin);font-size:1.15rem;cursor:pointer;opacity:0;pointer-events:none;
+  transform:translateY(10px);transition:all .3s;box-shadow:0 6px 18px -8px rgba(33,28,21,.5)}
+#toTop.show{opacity:1;pointer-events:auto;transform:none}
+#toTop:hover{background:var(--red);color:#fdfaf2;border-color:var(--red)}
+footer{position:relative;z-index:1;max-width:var(--measure);margin:0 auto;
+  padding:2.5rem 1.5rem 4rem;border-top:1px solid var(--line-2);
+  font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:var(--mute);
+  display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+footer b{color:var(--red);font-weight:500}
+footer a{color:var(--mute);text-decoration:none;border-bottom:1px solid var(--line-2)}
+footer a:hover{color:var(--red);border-bottom-color:var(--red)}
+
+.article figure.fig{margin:2rem 0;text-align:center}
+.article figure.fig img{max-width:100%;height:auto;border:1px solid var(--line-2);border-radius:6px;background:#fdfaf2;padding:6px;box-shadow:0 10px 28px rgba(33,28,21,.12)}
+.article figure.fig figcaption{margin-top:.7rem;font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;color:var(--mute);text-transform:uppercase}
+.article sup.footnote-ref a{color:var(--red);text-decoration:none;font-weight:600}
+.article sup.footnote-ref a:hover{text-decoration:underline}
+.article h2{margin-top:2.4rem}
+.article .tldr-lead strong{color:var(--red-deep)}
+.lang-switch{position:fixed;top:1.1rem;right:1.3rem;z-index:90;display:flex;align-items:center;font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;border:1px solid var(--line-2);border-radius:999px;overflow:hidden;background:rgba(244,239,228,.88);backdrop-filter:blur(6px);box-shadow:0 2px 10px rgba(33,28,21,.08)}
+.lang-switch a,.lang-switch .cur{display:inline-block;padding:.42rem .85rem;text-decoration:none;color:var(--ink-2)}
+.lang-switch .cur{background:var(--red);color:#f8f1df;font-weight:600}
+.lang-switch a:hover{background:var(--paper-2);color:var(--red)}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+<div class="grain"></div>
+<nav class="lang-switch" aria-label="Language"><a href="index.html" hreflang="zh-CN" title="切换到中文">中</a><span class="cur">EN</span></nav>
+<div class="aura aura-a"></div><div class="aura aura-b"></div>
+
+<header class="hero">
+  <div class="kicker">Cloud Infrastructure &middot; CIPU / DPU</div>
+  <h1 class="title">What the DPU Is<br><em>in the Agentic Era</em></h1>
+  <p class="subtitle">How CIPU builds Alibaba Cloud&rsquo;s core technical competitiveness in AI infrastructure &mdash; for AI agents, inference, training, and beyond. From multi-tenant secure isolation and elastic bare metal to agent sandboxes, PD-disaggregated inference and lossy multi-path training networks.</p>
+  <div class="meta">
+    <span class="seal">CI</span>
+    <span>TECHNICAL&nbsp;ESSAY</span><span>&middot;</span><span>12 MIN READ</span><span>&middot;</span><span>CIPU / DPU / AGENT INFRA</span>
+  </div>
+</header>
+
+<div class="layout">
+  <aside><nav class="toc"><div class="toc-cap">Contents</div><a class="toc-l1" href="#sec-tldr" data-target="sec-tldr">TL;DR</a><a class="toc-l1" href="#sec-2" data-target="sec-2">1. Reaffirming the Core Value Proposition of Cloud Computing in the AI Era</a><a class="toc-l1" href="#sec-3" data-target="sec-3">2. What New Business Opportunities and Technical Challenges Does Cloud Infrastructure Face in the AI Era?</a><a class="toc-l2" href="#sec-4" data-target="sec-4">2.1 AI Agent Infrastructure</a><a class="toc-l2" href="#sec-5" data-target="sec-5">2.2 GPU Bare-Metal Multi-Tenant Secure Isolation</a><a class="toc-l2" href="#sec-6" data-target="sec-6">2.3 AI Inference Infrastructure</a><a class="toc-l2" href="#sec-7" data-target="sec-7">2.4 AI Training Infrastructure</a></nav></aside>
+  <main class="article">
+<h1 id="sec-tldr">TL;DR</h1><p class="tldr-lead">Recently, Neo Clouds have exposed many security problems, and cases have emerged such as sandbox vulnerabilities at OpenAI and others being exploited by models to attack Hugging Face. As LLMs grow ever more capable, Nvidia has also begun promoting Scale-In, which aims to transform the traditional north-south network into a unified infrastructure domain purpose-built to provide security, management, and data acceleration for Agentic AI Factories.</p><p>So what is the DPU in the Agentic era? In fact, the answer has been around for a long time. The term "DPU" is poorly defined; it originally came from Fungible, who never quite figured it out, and Nvidia, which inherited the term, hasn't figured it out either. If CPUs and GPUs can process data, should they be called DPUs too? If switches and even FPGAs can also process data, do they count as DPUs as well? In fact, we defined it clearly long ago: the correct term should be the <code>Cloud Infrastructure Processing Unit (CIPU)</code>. The "Scale-In DPU" framing is essentially an unfolding of this very concept, further clarifying what a DPU is.</p><p>At this year's Apsara Conference, we presented a dedicated session, "An In-Depth Technical Analysis of the Cloud Infrastructure Processing Unit (CIPU)"<sup class="footnote-ref"><a href="#fn1">[1]</a></sup>, which elaborates in detail on how CIPU builds Alibaba Cloud's core technical competitiveness in AI infrastructure for <code>AI Agent</code>, <code>inference</code>, <code>training</code>, and more.</p><h1 id="sec-2">1. Reaffirming the Core Value Proposition of Cloud Computing in the AI Era</h1><p>Because compute resources remain persistently scarce, we often see all kinds of small ads on various social media: "xx 8-GPU servers available for rent at xx thousand dollar, xx units currently in stock." We can generally call this kind the <code>social-media cloud</code>; on the other hand, there is the <code>Neo Cloud</code> represented by the likes of CoreWeave. The entire industry seems to be frantically expanding compute, with all the attention on performance. So what distinguishes these clouds from traditional cloud service providers (AWS, GCP, Azure, Alibaba Cloud, etc.)?</p><p>For this reason, we need to discuss here in detail: <strong>What is the core value of cloud computing in the AI era?</strong></p><figure class="fig"><img src="images/48ef857d-41ad-4809-a7ea-22e7d9e4ee75.png" alt="Figure 1" loading="lazy"><figcaption>Fig. 1</figcaption></figure><p>Let's first talk about <strong>the core business value of computing</strong>. You certainly don't want your own code to be leaked by mistake, or your core business to incur financial losses due to stability issues. But as models grow ever more capable and the Agentic era arrives, a series of problems have emerged... You certainly don't want your code to be wrongly uploaded and leaked, nor do you want some core system to be mistakenly attacked and fail. Therefore, <code>security</code> and <code>stability</code> are the cornerstones of computing. Only then come <code>performance</code> and <code>cost</code>: can the same processor deliver 10%–20% higher performance than other compute providers, or the same performance at 10%–20% lower cost? These value propositions must be considered whether for cloud computing or for on-premises (localized) deployment.</p><p>So what is <code>cloud computing</code>? What is the core business definition of <code>cloud computing</code>? It focuses mainly on <code>elasticity</code> and <code>multi-tenancy</code>. How should we understand these two terms? In fact, because of the large amount of IDC construction and private (on-premises) deployment in China, many people have an insufficient understanding of <code>elasticity</code>—especially in the Agentic era, where certain tasks may temporarily require millions of CPU cores of compute. The so-called <code>elasticity</code> is essentially injecting <code>compute liquidity</code> into these compute demands. The cloud service provider thereby effectively becomes a <code>compute financial institution</code>, particularly in recent years when compute has been scarce. Since the cloud is providing compute liquidity for multiple customers, secure isolation between tenants becomes the single most important bottom line—just as you don't want the money you keep in a bank to be stolen by others, for computing you likewise don't want your critical data to be accessed/tampered with or even deleted by others... I previously wrote a detailed article on this topic, <a href="https://mp.weixin.qq.com/s/ZBYzEHNkhlfSmovCLenwIw" target="_blank" rel="noopener">"A Sharp Critique of a Competitor's Claim That Traditional Clouds Are Still Just Selling Hardware: Discussing Cloud Computing and Its Liquidity Management from a Financial Perspective"</a>, which is worth reading in full.</p><p>Therefore, in the AI era, we reaffirm the core value proposition of cloud computing: <strong>Multi-tenant secure isolation remains the bottom line: without multi-tenant secure isolation, all other business value drops to zero.</strong> It is precisely these two core business definitions of cloud computing—<code>elasticity</code> and <code>multi-tenancy</code>—that lead to the conclusion that cloud infrastructure needs a new processor to be responsible for handling these tasks. This is also what the concept of the DPU failed to articulate over the past few years, and the reason Scale-In is now being reaffirmed. We defined this class of processor long ago: the <code>Cloud Infrastructure Processing Unit: CIPU</code>. Its primary business positioning is to build <strong>enhanced multi-tenant secure isolation (security) + hardware acceleration of data access (performance)</strong>.</p><figure class="fig"><img src="images/22309ebc-2eba-4124-9e55-12e2c3ae4908.png" alt="Figure 2" loading="lazy"><figcaption>Fig. 2</figcaption></figure><p>CIPU's development has undergone exactly 10 years of accumulation and five generations of architectural evolution, but the one thing that has never changed is that from day one we have always centered on the core business value of cloud computing.</p><figure class="fig"><img src="images/e856a744-a197-4dca-9aa3-220349fce69e.png" alt="Figure 3" loading="lazy"><figcaption>Fig. 3</figcaption></figure><p>First is the <code>elastic bare-metal</code> instance, a technology pioneered by the Alibaba Cloud CIPU team and released in October 2017. Even AWS, the number-one player in cloud computing, was a month behind us. And today, whether it's GPU compute servers or the CPU servers used for the Agent Sandbox, all are built on top of <code>bare-metal</code> technology... Then the second-generation CIPU achieved the pooling of elastic bare-metal and VMs together—in financial terms, <code>securitization of compute</code> to provide better <code>compute liquidity</code>. Next, the third generation implemented hardware acceleration on the VPC network, and the fourth generation further built storage / local-disk virtualization acceleration capabilities, and laid out, very early on, elastic RDMA (eRDMA) capabilities targeting the cloud's needs for elasticity and multi-tenant isolation—becoming the world's first cloud service provider to offer the standard RDMA RC Verbs interface on all CPU/GPU instances across all Regions and all AZs. The fifth-generation CIPU further added acceleration for cloud parallel file systems such as CPFS, as well as data encryption and TPM trusted-computing capabilities.</p><h1 id="sec-3">2. What New Business Opportunities and Technical Challenges Does Cloud Infrastructure Face in the AI Era?</h1><p>Over the past few months, as LLMs have grown ever more capable, a large number of security risks have been exposed. First, in July 2026, because an agent escaped from its sandbox, OpenAI launched an attack on Hugging Face; then the media gradually began to pay attention to infrastructure security. On August 30, 2026, SemiAnalysis published a dedicated article revealing that most Neo Clouds are riddled with security vulnerabilities, "Most Neoclouds Suck At Security"<sup class="footnote-ref"><a href="#fn2">[2]</a></sup>. It also drew the attention of many industry heavyweights.</p><figure class="fig"><img src="images/dc0fe78e-18ae-4578-ad78-7bf02d64e5c8.png" alt="Figure 4" loading="lazy"><figcaption>Fig. 4</figcaption></figure><p>For a more detailed introduction, see <a href="https://mp.weixin.qq.com/s/k4zMbUlFUVmonyh-dApryw" target="_blank" rel="noopener">"On the Security Issues of Neo Clouds"</a>.</p><figure class="fig"><img src="images/6b49e300-cabf-430f-918f-9ea2ca95d22d.jpg" alt="Figure 5" loading="lazy"><figcaption>Fig. 5</figcaption></figure><p>Next are the performance issues. From an energy-consumption perspective, computation is very cheap: the power consumed by matrix floating-point operations is very cheap relative to data movement. Against the backdrop of widespread energy scarcity in North America, the performance bottleneck of AI systems has, in essence, shifted to the <code>memory wall</code> and to <code>high-performance network interconnect and storage access</code>. In fact, if you look at the microarchitecture of OpenAI's Jalapeño ("Redesigning the Inference Chip: From the Flaws of Nvidia GPUs to OpenAI Jalapeño"<sup class="footnote-ref"><a href="#fn3">[3]</a></sup>), it too is essentially addressing the cost of memory movement: a unified L1 eliminates the complex data movement among TMEM / SMEM / RF, and avoiding a global L2 likewise reduces the cost of data movement.</p><p>Therefore, improving performance essentially comes down to solving the <code>memory wall</code> and <code>high-performance network interconnect and storage access</code>.</p><h2 id="sec-4">2.1 AI Agent Infrastructure</h2><p>In agent scenarios, we have deeply optimized for agents' elasticity and security requirements. At this year's Apsara Conference, we released the Agent Sandbox<sup class="footnote-ref"><a href="#fn4">[4]</a></sup> to build the foundational substrate for agent infrastructure. Through the collaborative optimization of the CIPU Cloud Infrastructure Processing Unit and virtualization technology, it provides each Agent with a MicroVM-level secure isolation environment: sandbox creation and cold start have a P99 of less than 180 milliseconds; after the resource pool is warmed up, warm start has a P99 of less than 20 milliseconds; it supports pause, deep hibernation, and fast wake-up, with a deep-hibernation wake-up time of less than 600 milliseconds.</p><p>In addition, the Agent Sandbox supports creating 100,000 sandboxes per minute, meeting the needs of model reinforcement learning (Agentic RL) and model RSI (recursive self-improvement). It provides millisecond-level delivery, highly concurrent startup, and burst-style elastic scaling for millions of agents, enabling models to learn faster and more efficiently and continuously improving model intelligence.</p><figure class="fig"><img src="images/e297d4cc-854c-4fa1-b695-fd50a53005b9.png" alt="Figure 6" loading="lazy"><figcaption>Fig. 6</figcaption></figure><p>Thanks to CIPU's elastic bare-metal technology, both Alibaba Cloud's own Agent Sandbox and DeepSeek Elastic Compute (DSec) can be fully accommodated. We note that DeepSeek also released a paper on elastic compute today, "DeepSeek Elastic Compute (DSec): A Sandbox Infrastructure for Effective Agentic Training at Scale"<sup class="footnote-ref"><a href="#fn5">[5]</a></sup>, which is essentially also the logic of pooling multiple compute instance types together:</p><figure class="fig"><img src="images/d8573fd9-4081-4746-a795-b8e077e67fda.png" alt="Figure 7" loading="lazy"><figcaption>Fig. 7</figcaption></figure><p>It is worth noting in particular that we may be the only CSP in the world able to let DeepSeek's entire elastic-compute infrastructure migrate to the cloud directly without changing a single line of code. Comprehensive RDMA capabilities and local-disk virtualization instances allow 3FS to migrate to the cloud, while all CPU instances from the 8th generation onward support eRDMA and are fully compatible with the RDMA RC Verbs ecosystem, enabling foundation-model vendors like DeepSeek to keep the same software stack while elastically scaling out on the cloud.</p><h2 id="sec-5">2.2 GPU Bare-Metal Multi-Tenant Secure Isolation</h2><p>SemiAnalysis's article discusses the security problems of Neo Clouds across multiple dimensions, such as firmware security for BIOS/BMC, BMC secure isolation, secure erasure of server firmware and memory/disk after a user terminates their lease, DPU/CIPU security isolation domains, DPU/CIPU software-upgrade isolation, and TPM firmware trust. This effectively exposes the product flaws of a certain DPU company—a company that will only begin to understand, in its next-generation DPU, why the host must be placed inside an untrusted domain—while the current generation of GPU bare-metal instances, built at large scale, is exposed to a great many security risks.</p><figure class="fig"><img src="images/1bcc4479-4360-45af-98c3-c26e0b410c6d.png" alt="Figure 8" loading="lazy"><figcaption>Fig. 8</figcaption></figure><p>CIPU, however, fully solved these problems back when it released its first-generation bare-metal instances in 2017.</p><h2 id="sec-6">2.3 AI Inference Infrastructure</h2><p>In inference scenarios, CIPU supports multi-tenant high-performance access to multiple storage types, such as the AI inference KV Cache and model data loading, and, based on eRDMA, offloads functions like engram/PLE via CPU instances to reduce memory overhead on GPU servers. In the storage domain, through the Virtual Storage Channel (VSC) we have substantially improved the high-performance access and multi-tenant secure isolation capabilities of cloud storage such as CPFS/DFS, and, based on the standard NVMe KV command-set interface, we provide a native KV-interface-based KVCacheStore capability. We have also provided eRDMA data pass-through capability for OSS, becoming the world's first operator whose overlay RDMA traverses the cloud LB, with multi-tenant VIP service-based access to underlay cloud services.</p><figure class="fig"><img src="images/015a6eeb-ef07-4a0d-8e2a-6f1bbbb895a3.png" alt="Figure 9" loading="lazy"><figcaption>Fig. 9</figcaption></figure><p>Beyond this, there is a great deal of RDMA data-transfer optimization involving PD (prefill-decode) disaggregation, and even cross-AZ transfer capability—that is, what Nvidia calls Scale-Across—yet we can deliver high-performance service without relying on any special switching fabric.</p><figure class="fig"><img src="images/91d03a17-7f9c-48aa-b57f-f17e13f3dcd0.png" alt="Figure 10" loading="lazy"><figcaption>Fig. 10</figcaption></figure><h2 id="sec-7">2.4 AI Training Infrastructure</h2><p>For training scenarios, what the entire industry is really doing is implementing <code>lossy + multi-path transport</code> to solve the reliability problems and load-imbalance problems of traditional RoCE networks. To achieve multi-path, AWS implemented the Reliable Datagram interface, which imposed enormous adaptation costs on the entire ecosystem. And even the MRC jointly built by OpenAI and Nvidia supports only a subset of RDMA semantics. This is in fact a very difficult problem to solve: multi-path forwarding causes out-of-order arrival at the receiver, and when the network becomes congested, one faces the dilemma of whether to switch to another path or to slow down the current path; it also requires extra probes to work with the switches to detect congestion. CIPU eRDMA solves this problem with a very simple algorithm, imposes no requirements whatsoever on the switches in the network, adapts well to networks with different oversubscription ratios, and can also fully utilize bandwidth in cross-AZ scenarios. In implementing these capabilities, it also ensures full compatibility with the standard RDMA RC Verbs interface, so that today's common communication ecosystems such as NCCL / IBGDA / DeepEP can be easily migrated to the cloud.</p><figure class="fig"><img src="images/1a2d8bc7-fcd7-4114-801e-f25bb731f01c.png" alt="Figure 11" loading="lazy"><figcaption>Fig. 11</figcaption></figure><p>Another problem is the reliability of traditional RoCE: reliability issues such as PFC storms brought on by lossless operation and transient fiber-optic link failures greatly affect the stability of the entire training cluster. During training, network-reliability-induced interruptions such as NCCL Hang frequently occur; therefore, the industry has gradually migrated to the lossy mode and chosen to use SACK in place of the original Go-back-N mechanism to better recover lost packets.</p><p>The principle is simple, but doing it well is extremely hard. For example, a well-known vendor shared at this year's Hot Chips that, under 1% packet loss, a 400 Gbps NIC can achieve an actual transfer performance of 160 Gbps with the help of SACK—what they consider to be state-of-the-art (SOTA) performance. What we would like to say is that three years ago, when CIPU 2.0 was completed, we had already achieved 90% goodput under 5% packet loss, reaching an industry-leading level.</p><p>Finally, returning once more to the cloud business perspective: we need to use the cloud's virtualized network (VPC) to achieve multi-tenant secure isolation + flexible networking, with no dependence on physical network topology. Once these capabilities are realized, they bring enormous benefits to customers:</p><figure class="fig"><img src="images/f488828c-36c3-4bb8-b9eb-26933eee9747.png" alt="Figure 12" loading="lazy"><figcaption>Fig. 12</figcaption></figure><p>If interested, you may refer to <a href="https://mp.weixin.qq.com/s?__biz=MzUxNzQ5MTExNw==&mid=2247497377&idx=1&sn=a8645893c61e582d9cb8613b70e65506&chksm=f995e663cee26f75ab3cbfef2b940ce0db5890106367ab4f6869983f9a5a383004078380d7fb&scene=178&cur_album_id=3398249338911260673&search_click_id=#rd" target="_blank" rel="noopener">"A Casual Chat on RDMA Modernization"</a> to learn more..</p><p>Globally, the only one able to fully realize all four of these capabilities is Alibaba Cloud's CIPU—and this is still a chip designed three years ago. Somewhat regrettably, the industry has yet to catch up after more than three years.... So what even more advanced technologies will the next-generation CIPU bring? There's an Easter egg....</p><figure class="fig"><img src="images/7c50f47b-fb55-4c9a-b387-56d0c9122aff.jpg" alt="Figure 13" loading="lazy"><figcaption>Fig. 13</figcaption></figure>
+<section class="footnotes-sep"><span>References</span></section><section class="footnotes"><div id="fn1" class="footnote-item"><span class="footnote-num">[1]</span><div class="fn-text">An In-Depth Technical Analysis of the Cloud Infrastructure Processing Unit (CIPU): <a href="https://yunqi.aliyun.com/2026/session?agendaId=164" target="_blank" rel="noopener">https://yunqi.aliyun.com/2026/session?agendaId=164</a></div></div><div id="fn2" class="footnote-item"><span class="footnote-num">[2]</span><div class="fn-text">Most Neoclouds Suck At Security: <a href="https://newsletter.semianalysis.com/p/most-neoclouds-suck-at-security" target="_blank" rel="noopener">https://newsletter.semianalysis.com/p/most-neoclouds-suck-at-security</a></div></div><div id="fn3" class="footnote-item"><span class="footnote-num">[3]</span><div class="fn-text">Redesigning the Inference Chip: From the Flaws of Nvidia GPUs to OpenAI Jalapeño: <a href="https://zartbot.github.io/blog/arch/jalapeno/index.html" target="_blank" rel="noopener">https://zartbot.github.io/blog/arch/jalapeno/index.html</a></div></div><div id="fn4" class="footnote-item"><span class="footnote-num">[4]</span><div class="fn-text">Alibaba Cloud Agent Sandbox Officially Launched, Building the Foundational Substrate for Agent Infrastructure: <a href="https://mp.weixin.qq.com/s/oJwamxNmU3elJbQFe1dVAw" target="_blank" rel="noopener">https://mp.weixin.qq.com/s/oJwamxNmU3elJbQFe1dVAw</a></div></div><div id="fn5" class="footnote-item"><span class="footnote-num">[5]</span><div class="fn-text">DeepSeek Elastic Compute (DSec): A Sandbox Infrastructure for Effective Agentic Training at Scale: <a href="https://arxiv.org/abs/2609.22978" target="_blank" rel="noopener">https://arxiv.org/abs/2609.22978</a></div></div></section>
+  </main>
+</div>
+
+<button id="toTop" title="Back to top">↑</button>
+<footer>
+  <span><b>CIPU</b> &middot; THE DPU IN THE AGENTIC ERA</span>
+  <span><a href="index.html">中文版 →</a>&nbsp;&nbsp;<a href="#sec-tldr">Back to Top ↑</a></span>
+</footer>
+<script>
+document.documentElement.classList.add('js');
+const prog=document.getElementById('progress'),toTop=document.getElementById('toTop');
+addEventListener('scroll',()=>{
+  const h=document.documentElement,p=h.scrollTop/(h.scrollHeight-h.clientHeight);
+  prog.style.width=(p*100)+'%';
+  toTop.classList.toggle('show',h.scrollTop>700);
+},{passive:true});
+toTop.onclick=()=>scrollTo({top:0,behavior:'smooth'});
+const links=[...document.querySelectorAll('.toc a')];
+const heads=links.map(a=>document.getElementById(a.dataset.target)).filter(Boolean);
+if(heads.length){
+  const spy=new IntersectionObserver(es=>{
+    es.forEach(e=>{if(e.isIntersecting){
+      links.forEach(a=>a.classList.toggle('active',a.dataset.target===e.target.id));
+    }});
+  },{rootMargin:'-15% 0px -70% 0px'});
+  heads.forEach(h=>spy.observe(h));
+}
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+},{threshold:0,rootMargin:'0px 0px -4% 0px'});
+document.querySelectorAll('.article h1,.article h2,.article h3,.article h4,.article p,.article ul,.article ol,.article pre,.article blockquote,.article table,.article .eq-block,.article figure,.article .note-card,.article .thm-card')
+  .forEach(el=>{el.classList.add('reveal');io.observe(el);});
+</script>
+</body>
+</html>
